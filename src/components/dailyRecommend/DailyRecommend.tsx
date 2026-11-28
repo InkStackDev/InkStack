@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { FaFire } from "react-icons/fa";
 import ArticleService, { type DailyRecommendItem } from "@/services/ArticleService.ts";
-import { encodeId } from "@/utils/HashId";
 import Skeleton from "../skeleton/Skeleton";
 import styles from "./DailyRecommend.module.css";
 
@@ -84,11 +83,7 @@ const DailyRecommend: React.FC = () => {
             ) : items.length > 0 ? (
                 <ol className={styles.list}>
                     {items.map((item) => (
-                        <li
-                            key={item.article_id}
-                            className={styles.item}
-                            onClick={() => navigate(`/article/${encodeId(item.article_id, "article")}`)}
-                        >
+                        <li key={item.article_id} className={styles.item} onClick={() => navigate(`/article/${item.article_id}`)}>
                             <div className={styles.itemHead}>
                                 <span className={`${styles.rank} ${item.rank_no <= 3 ? styles.rankTop : ""}`}>{item.rank_no}</span>
                                 <span className={styles.itemTitle} title={item.title}>

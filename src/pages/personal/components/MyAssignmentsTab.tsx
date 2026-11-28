@@ -9,7 +9,6 @@ import Input from "@/components/input/Input";
 import Skeleton from "@/components/skeleton/Skeleton";
 import AssignmentService, { type GetUserAssignmentsResponse } from "@/services/AssignmentService.ts";
 import type { SelectOption } from "@/types";
-import { encodeId } from "@/utils/HashId.ts";
 import { useAsyncResource } from "@/hooks/UseAsyncResource";
 import styles from "../PersonalCenter.module.css";
 
@@ -175,7 +174,7 @@ const MyAssignmentsTab: React.FC = () => {
                                         color="secondary"
                                         size="small"
                                         className={styles.assignmentIconButton}
-                                        onClick={() => navigate(`/assignment/submissions/${encodeId(item.id, "assignment")}`)}
+                                        onClick={() => navigate(`/assignment/submissions/${item.id}`)}
                                     >
                                         <FaEye />
                                         {t("assignments.submissions")}
@@ -184,7 +183,7 @@ const MyAssignmentsTab: React.FC = () => {
                                         color={closed ? "secondary" : "primary"}
                                         variant={closed ? "light" : "solid"}
                                         size="small"
-                                        onClick={() => navigate(`/assignment/submit/${encodeId(item.id, "assignment")}`)}
+                                        onClick={() => navigate(`/assignment/submit/${item.id}`)}
                                     >
                                         {closed ? t("assignments.viewDetail") : t("assignments.goSubmit")}
                                         <FaArrowRight />

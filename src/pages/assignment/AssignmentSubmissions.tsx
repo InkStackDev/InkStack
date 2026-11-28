@@ -1,7 +1,7 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { decodeId } from "@/utils/HashId.ts";
 import { useAsyncResource } from "@/hooks/UseAsyncResource";
 import {
     FaArrowLeft,
@@ -63,7 +63,7 @@ interface AssignmentSubmissionItem {
 const AssignmentSubmissions: React.FC = () => {
     const { t } = useTranslation("assignment");
     const { id: encodedId } = useParams();
-    const id = encodedId ? decodeId(encodedId, "assignment") : null;
+    const id = parseRouteId(encodedId);
     const navigate = useNavigate();
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize] = useState(10); // 每页显示10条记录

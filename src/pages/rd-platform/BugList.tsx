@@ -6,7 +6,6 @@ import i18n from "@/i18n";
 import { useEnumLabels } from "@/i18n/UseEnumLabels";
 import { useRdNavigate } from "@/hooks/UseRdNavigate.ts";
 import { formatDateTime } from "@/utils/Utils.ts";
-import { encodeId } from "@/utils/HashId.ts";
 import {
     FaPlus,
     FaEye,
@@ -393,7 +392,7 @@ const BugList: React.FC = () => {
                                         <td
                                             className={styles.titleCell}
                                             data-label={t("bugs.table.title")}
-                                            onClick={() => navigate(`/rd/bugs/${encodeId(b.id, "bug")}`)}
+                                            onClick={() => navigate(`/rd/bugs/${b.id}`)}
                                         >
                                             {b.title}
                                         </td>
@@ -425,7 +424,7 @@ const BugList: React.FC = () => {
                                                 <button
                                                     className={`${styles.actionBtn} ${styles.view}`}
                                                     title={t("bugs.table.view")}
-                                                    onClick={() => navigate(`/rd/bugs/${encodeId(b.id, "bug")}`)}
+                                                    onClick={() => navigate(`/rd/bugs/${b.id}`)}
                                                 >
                                                     <FaEye />
                                                 </button>

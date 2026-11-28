@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useRdNavigate } from "@/hooks/UseRdNavigate.ts";
 import { formatDateTime } from "@/utils/Utils.ts";
-import { encodeId } from "@/utils/HashId.ts";
 import {
     FaEye,
     FaEdit,
@@ -685,7 +684,7 @@ const MyTickets: React.FC = () => {
                                                 <td
                                                     className={styles.titleCell}
                                                     data-label={t("myTickets.columns.title")}
-                                                    onClick={() => navigate(`/rd/requirements/${encodeId(r.id, "requirement")}`)}
+                                                    onClick={() => navigate(`/rd/requirements/${r.id}`)}
                                                 >
                                                     {r.title}
                                                 </td>
@@ -765,7 +764,7 @@ const MyTickets: React.FC = () => {
                                                 <td
                                                     className={styles.titleCell}
                                                     data-label={t("myTickets.columns.title")}
-                                                    onClick={() => navigate(`/rd/bugs/${encodeId(b.id, "bug")}`)}
+                                                    onClick={() => navigate(`/rd/bugs/${b.id}`)}
                                                 >
                                                     {b.title}
                                                 </td>
@@ -849,7 +848,7 @@ const MyTickets: React.FC = () => {
                                                 <td
                                                     className={styles.titleCell}
                                                     data-label={t("myTickets.columns.title")}
-                                                    onClick={() => navigate(`/rd/tasks/${encodeId(task.id, "task")}`)}
+                                                    onClick={() => navigate(`/rd/tasks/${task.id}`)}
                                                 >
                                                     {task.title}
                                                 </td>

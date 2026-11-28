@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { encodeId } from "@/utils/HashId.ts";
 import { FaUserMinus, FaUserSlash } from "react-icons/fa";
 import FollowService from "@/services/FollowService.ts";
 import type { FollowUser } from "@/types/Follow.ts";
@@ -111,7 +110,7 @@ const FollowingTab: React.FC = () => {
                         <div key={user.id} className={styles.followItem}>
                             <div
                                 className={styles.followItemLeft}
-                                onClick={() => navigate(`/profile/${encodeId(user.id, "user")}`)}
+                                onClick={() => navigate(`/profile/${user.id}`)}
                                 style={{ cursor: "pointer" }}
                             >
                                 <Avatar src={user.avatar} name={user.name} size={48} className={styles.followAvatar} />

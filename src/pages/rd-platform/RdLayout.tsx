@@ -4,7 +4,6 @@ import React, { Suspense, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, Outlet, useSearchParams, useNavigate } from "react-router-dom";
 import { useRdNavigate } from "@/hooks/UseRdNavigate.ts";
-import { encodeId, decodeId } from "@/utils/HashId.ts";
 import {
     FaHome,
     FaBars,
@@ -41,7 +40,7 @@ interface NavItem {
 const RdLayout: React.FC = () => {
     const [searchParams] = useSearchParams();
     const rawOrg = searchParams.get("org");
-    const urlOrgId = rawOrg ? decodeId(rawOrg, "organization")?.toString() || "" : "";
+    const urlOrgId = rawOrg?.trim() ?? "";
 
     return (
         <RdOrgProvider initialOrgId={urlOrgId}>
@@ -161,7 +160,7 @@ const RdLayoutShell: React.FC<RdLayoutShellProps> = ({ requestedOrgId }) => {
         const handleOrgChange = (orgId: string) => {
             setSelectedOrgId(orgId);
             if (orgId) {
-                setSearchParams({ org: encodeId(orgId, "organization") }, { replace: true });
+                setSearchParams({ org: orgId }, { replace: true });
             } else {
                 setSearchParams({}, { replace: true });
             }

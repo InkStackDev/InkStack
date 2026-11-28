@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { FaUsers, FaPlus } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { encodeId } from "@/utils/HashId.ts";
 import Loading from "@/components/loading/Loading";
 import { useAuth } from "@/contexts/AuthContext";
 import { OrganizationService } from "@/services/OrganizationService.ts";
@@ -79,11 +78,7 @@ const MyOrganizationsTab: React.FC = () => {
             ) : (
                 <div className={styles.organizationsGrid}>
                     {organizations.map((org) => (
-                        <div
-                            key={org.id}
-                            className={styles.orgCard}
-                            onClick={() => navigate(`/organization/detail/${encodeId(org.id, "organization")}`)}
-                        >
+                        <div key={org.id} className={styles.orgCard} onClick={() => navigate(`/organization/detail/${org.id}`)}>
                             <div className={styles.orgHeader}>
                                 <div className={styles.orgAvatar}>
                                     {org.avatar ? (

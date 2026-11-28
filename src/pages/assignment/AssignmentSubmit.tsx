@@ -1,7 +1,7 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import React, { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { decodeId } from "@/utils/HashId.ts";
 import {
     FaCloudUploadAlt,
     FaFileAlt,
@@ -41,7 +41,7 @@ const STATUS_MAP: { [key: string]: string } = {
 
 const AssignmentSubmit: React.FC = () => {
     const { id: encodedId } = useParams();
-    const id = encodedId ? decodeId(encodedId, "assignment") : null;
+    const id = parseRouteId(encodedId);
     const navigate = useNavigate();
     const { t } = useTranslation("assignment");
     const [assignment, setAssignment] = useState<Assignment | null>(null);

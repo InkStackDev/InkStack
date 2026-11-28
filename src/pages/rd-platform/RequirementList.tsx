@@ -6,7 +6,6 @@ import i18n from "@/i18n";
 import { useEnumLabels } from "@/i18n/UseEnumLabels";
 import { useRdNavigate } from "@/hooks/UseRdNavigate.ts";
 import { formatDateTime } from "@/utils/Utils.ts";
-import { encodeId } from "@/utils/HashId.ts";
 import {
     FaPlus,
     FaEye,
@@ -357,7 +356,7 @@ const RequirementList: React.FC = () => {
                                         <td
                                             className={styles.titleCell}
                                             data-label={t("requirements.table.title")}
-                                            onClick={() => navigate(`/rd/requirements/${encodeId(r.id, "requirement")}`)}
+                                            onClick={() => navigate(`/rd/requirements/${r.id}`)}
                                         >
                                             {r.title}
                                         </td>
@@ -384,7 +383,7 @@ const RequirementList: React.FC = () => {
                                                 <button
                                                     className={`${styles.actionBtn} ${styles.view}`}
                                                     title={t("requirements.table.view")}
-                                                    onClick={() => navigate(`/rd/requirements/${encodeId(r.id, "requirement")}`)}
+                                                    onClick={() => navigate(`/rd/requirements/${r.id}`)}
                                                 >
                                                     <FaEye />
                                                 </button>

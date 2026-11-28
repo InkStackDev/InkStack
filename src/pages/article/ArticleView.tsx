@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { encodeId } from "@/utils/HashId.ts";
 import ReactMarkdown from "react-markdown";
 import {
     articleMarkdownComponents,
@@ -875,17 +874,11 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                 {/* 作者卡片 */}
                 <div className={styles.authorCard}>
                     <div className={styles.authorCardTop}>
-                        <div
-                            className={styles.authorCardAvatar}
-                            onClick={() => authorId && navigate(`/profile/${encodeId(authorId, "user")}`)}
-                        >
+                        <div className={styles.authorCardAvatar} onClick={() => authorId && navigate(`/profile/${authorId}`)}>
                             <Avatar src={authorAvatar} name={author} size={64} className={styles.authorCardAvatarImg} />
                         </div>
                         <div className={styles.authorCardInfo}>
-                            <span
-                                className={styles.authorCardName}
-                                onClick={() => authorId && navigate(`/profile/${encodeId(authorId, "user")}`)}
-                            >
+                            <span className={styles.authorCardName} onClick={() => authorId && navigate(`/profile/${authorId}`)}>
                                 {author}
                             </span>
                             <span className={styles.authorCardMeta}>{t("view.publishedAt", { time: pushlish_time })}</span>

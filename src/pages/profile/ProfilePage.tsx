@@ -1,8 +1,8 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styles from "./ProfilePage.module.css";
-import { encodeId, decodeId } from "@/utils/HashId.ts";
 import BackToTop from "@/components/backToTop/BackToTop";
 import { useAuth } from "@/contexts/AuthContext";
 import AuthService from "@/services/AuthService.ts";
@@ -83,7 +83,7 @@ const Profile: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useTranslation("profile");
     const { id: encodedId } = useParams<{ id: string }>();
-    const id = encodedId ? decodeId(encodedId, "user") : null;
+    const id = parseRouteId(encodedId);
     const { user: currentUser, isAuthenticated } = useAuth();
 
     const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -351,7 +351,7 @@ const Profile: React.FC = () => {
                                         <article
                                             key={article.id}
                                             className={styles.featuredCard}
-                                            onClick={() => navigate(`/article/${encodeId(article.id, "article")}`)}
+                                            onClick={() => navigate(`/article/${article.id}`)}
                                         >
                                             <div className={styles.featuredCardHeader}>
                                                 <span className={styles.articleCategoryBadge}>
@@ -433,7 +433,7 @@ const Profile: React.FC = () => {
                         <article
                             key={article.id}
                             className={`${styles.articleCard} ${viewMode === "grid" ? styles.gridCard : styles.listCard}`}
-                            onClick={() => navigate(`/article/${encodeId(article.id, "article")}`)}
+                            onClick={() => navigate(`/article/${article.id}`)}
                         >
                             <div className={styles.articleHeader}>
                                 <span className={styles.articleCategoryBadge}>

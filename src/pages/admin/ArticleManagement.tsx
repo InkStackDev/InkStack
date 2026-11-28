@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { encodeId } from "@/utils/HashId.ts";
 import {
     FaFileAlt,
     FaPlus,
@@ -519,12 +518,12 @@ const ArticleManagement: React.FC = () => {
 
     // 查看文章详情
     const handleViewArticle = (id: string) => {
-        navigate(`/article/${encodeId(id, "article")}`);
+        navigate(`/article/${id}`);
     };
 
     // 编辑文章
     const handleEditArticle = (id: string) => {
-        navigate(`/article/edit/${encodeId(id, "article")}`);
+        navigate(`/article/edit/${id}`);
     };
 
     // 删除文章

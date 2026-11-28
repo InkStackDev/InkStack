@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { encodeId } from "@/utils/HashId.ts";
 import { FaCog, FaSignOutAlt, FaHome } from "react-icons/fa";
 import Avatar from "../avatar/Avatar";
 import styles from "./UserDropdown.module.css";
@@ -120,7 +119,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({
                             className={styles.dropdownAvatarBtn}
                             onClick={() => {
                                 closeDropdown();
-                                navigate(`/profile/${encodeId(user.id, "user")}`);
+                                navigate(`/profile/${user.id}`);
                             }}
                             title={t("viewProfile")}
                             aria-label={t("viewProfile")}

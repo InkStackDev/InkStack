@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { encodeId, decodeId } from "@/utils/HashId.ts";
 import { formatDateTime, formatRelativeTime } from "@/utils/Utils.ts";
 import {
     FaSync,
@@ -109,10 +108,10 @@ const CodeReviewList: React.FC = () => {
     // 正在同步的单条 PR
     const [syncingPrs, setSyncingPrs] = useState<Set<string>>(new Set());
 
-    // 当前选中的仓库（与 URL search param 同步，ID 经 hashid 编码）
+    // 当前选中的仓库（与 URL search param 同步）
     const [searchParams, setSearchParams] = useSearchParams();
-    const repoHash = searchParams.get("repo");
-    const selectedRepoId = repoHash ? String(decodeId(repoHash, "repo") ?? "") : null;
+    const repoParam = searchParams.get("repo");
+    const selectedRepoId = repoParam;
     const selectedRepoIdRef = useRef<string | null>(selectedRepoId);
     const prRequestIdRef = useRef(0);
     const prevRepoIdRef = useRef<string | null>(selectedRepoId);
@@ -127,7 +126,7 @@ const CodeReviewList: React.FC = () => {
                 (prev) => {
                     const next = new URLSearchParams(prev);
                     if (repoId) {
-                        next.set("repo", encodeId(repoId, "repo"));
+                        next.set("repo", repoId);
                     } else {
                         next.delete("repo");
                     }
