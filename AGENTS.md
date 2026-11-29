@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本项目为 React 19 + TypeScript + Vite 博客前端，使用 CSS Modules 样式方案，拥有完整的自定义 UI 组件库。
+本项目为 React 19 + TypeScript + Vite 文章社区前端，使用 CSS Modules 样式方案，拥有完整的自定义 UI 组件库。
 
 ## 开发原则
 

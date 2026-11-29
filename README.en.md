@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-InkStack is a knowledge and collaboration platform frontend for technical teams. It brings technical blogging, community interaction, organization collaboration, and lightweight development management into one application.
+InkStack is the frontend of an article community and collaboration platform for technical teams. It centers on technical writing and community interaction, while bringing organization collaboration and lightweight development management into one application.
 
 Users can publish and read technical articles, participate in discussions, and manage requirements, bugs, tasks, assignments, and GitHub Pull Request data within organizations. The platform also includes a personal center, real-time notifications, development trend analysis, and an administration console, connecting knowledge sharing with engineering execution.
 
@@ -10,7 +10,7 @@ Users can publish and read technical articles, participate in discussions, and m
 
 ## Core Features
 
-### Technical Blog
+### Article Community
 
 - Article feed with keyword search, tag and category filters, and pagination.
 - Markdown article creation, editing, live preview, and temporary draft recovery.
@@ -135,7 +135,7 @@ InkStack/
 │  ├─ components/            # Shared UI, layout, and cross-page business components
 │  ├─ contexts/              # Auth, theme, layout, site settings, and RD organization contexts
 │  ├─ hooks/                 # AI summary, presence, idle timeout, and other hooks
-│  ├─ pages/                 # Blog, organization, personal, development, and admin pages
+│  ├─ pages/                 # Article community, organization, personal, development, and admin pages
 │  ├─ router/                # Centralized route configuration
 │  ├─ sample/                # Manual component verification pages
 │  ├─ services/              # Domain-oriented API services
