@@ -6,7 +6,6 @@ import styles from "./TopBar.module.css";
 import Notification from "../notification/Notification";
 import BroadcastMarquee from "../broadcastMarquee/BroadcastMarquee";
 import Avatar from "../avatar/Avatar";
-import { encodeId } from "@/utils/HashId.ts";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEditorToolbar } from "@/contexts/EditorToolbarContext";
@@ -153,7 +152,7 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick, tools }) => {
                                             onClick={() => {
                                                 setUserMenuOpen(false);
                                                 if (user) {
-                                                    navigate(`/profile/${encodeId(user.id, "user")}`);
+                                                    navigate(`/profile/${user.id}`);
                                                 }
                                             }}
                                             title={t("viewProfile")}

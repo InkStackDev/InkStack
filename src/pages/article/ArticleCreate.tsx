@@ -1,10 +1,10 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import ArticleService, { type CreateArticleParams } from "@/services/ArticleService.ts";
 import CategoryService from "@/services/CategoryService.ts";
 import LabelService from "@/services/LabelService.ts";
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { encodeId, decodeId } from "@/utils/HashId.ts";
 import ReactMarkdown from "react-markdown";
 import { articleMarkdownComponents } from "@/components/articleView/Markdown";
 import { articleMarkdownPlugins } from "@/components/articleView/MathMarkdownPlugins";
@@ -61,7 +61,7 @@ function clearDraftFromStorage(): void {
 const ArticleCreate: React.FC<ArticleCreateProps> = ({ onSaveDraft, onPublish, initialData }) => {
     const { user } = useAuth();
     const { id: encodedId } = useParams();
-    const id = encodedId ? decodeId(encodedId, "article") : null;
+    const id = parseRouteId(encodedId);
     const navigate = useNavigate();
     const { t } = useTranslation("article");
     const [loading, setLoading] = useState(false);
@@ -417,7 +417,7 @@ const ArticleCreate: React.FC<ArticleCreateProps> = ({ onSaveDraft, onPublish, i
                     category: categoryId,
                 });
                 message.success(t("create.updatedWithTitle", { title: formData.title || t("untitled") }));
-                navigate(`/article/${encodeId(id, "article")}`);
+                navigate(`/article/${id}`);
             } else {
                 const createParams: CreateArticleParams = {
                     title: formData.title,
@@ -440,7 +440,7 @@ const ArticleCreate: React.FC<ArticleCreateProps> = ({ onSaveDraft, onPublish, i
                     });
                     message.success(t("create.publishedWithTitle", { title: formData.title || t("untitled") }));
                     clearDraftFromStorage();
-                    navigate(`/article/${encodeId(createRes.id, "article")}`);
+                    navigate(`/article/${createRes.id}`);
                     // console.log('发布文章成功:', publishRes);
                 } else {
                     // console.error('创建文章失败，无法发布');

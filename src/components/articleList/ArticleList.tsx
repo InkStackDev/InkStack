@@ -5,7 +5,6 @@ import { FaChevronLeft, FaChevronRight, FaAngleDoubleLeft, FaAngleDoubleRight, F
 import Avatar from "@/components/avatar/Avatar";
 import ArticleService from "@/services/ArticleService.ts";
 import styles from "./ArticleList.module.css";
-import { encodeId } from "@/utils/HashId.ts";
 import { formatToChinaTime } from "@/utils/Utils.ts";
 import type { ArticleListItem } from "@/types";
 import Skeleton from "../skeleton/Skeleton";
@@ -271,7 +270,7 @@ const ArticleList: React.FC<ArticleListProps> = ({
                                         color="secondary"
                                         size="small"
                                         onClick={() => {
-                                            navigate(`/article/${encodeId(article.id, "article")}`);
+                                            navigate(`/article/${article.id}`);
                                         }}
                                     >
                                         {t("list.readMore")}

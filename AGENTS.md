@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本项目为 React 19 + TypeScript + Vite 博客前端，使用 CSS Modules 样式方案，拥有完整的自定义 UI 组件库。
+本项目为 React 19 + TypeScript + Vite 内容社区前端，使用 CSS Modules 样式方案，拥有完整的自定义 UI 组件库。
 
 ## 开发原则
 
@@ -27,6 +27,7 @@ npm run format  # Prettier 格式化
 
 ### 5. 代码风格
 - **文件命名**：`src/` 下所有 `.ts`/`.tsx` 文件使用 **PascalCase**（如 `ArticleList.tsx`、`Features.ts`），模块入口文件例外使用 `index.ts`
+- **URL 标识**：路由与查询参数直接使用后端返回的原始 ID，禁止 hashids、salt 或任何前端 ID 混淆；读取 `:id` 时统一用 `src/utils/RouteId.ts` 的 `parseRouteId` 校验。
 - **if 语句**：即使只有一行也**必须使用大括号**，禁止省略：
   ```typescript
   // ✗ 错误

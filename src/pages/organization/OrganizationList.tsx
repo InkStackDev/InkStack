@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { encodeId } from "@/utils/HashId.ts";
 import { FaArrowRight, FaBuilding, FaClipboardList, FaClock, FaFlask, FaPlus, FaSearch, FaUserFriends } from "react-icons/fa";
 import Skeleton from "@/components/skeleton/Skeleton";
 import Button from "@/components/button/Button";
@@ -359,10 +358,7 @@ const OrganizationList: React.FC = () => {
                                             </span>
                                             <div className={styles.cardHeadText}>
                                                 <h2 className={styles.cardTitle}>
-                                                    <Link
-                                                        to={`/organization/detail/${encodeId(org.id, "organization")}`}
-                                                        className={styles.cardLink}
-                                                    >
+                                                    <Link to={`/organization/detail/${org.id}`} className={styles.cardLink}>
                                                         {org.name}
                                                     </Link>
                                                 </h2>
@@ -400,7 +396,7 @@ const OrganizationList: React.FC = () => {
                                                         color="secondary"
                                                         aria-label={t("list.rd")}
                                                         title={t("list.rd")}
-                                                        onClick={() => navigate(`/rd?org=${encodeId(org.id, "organization")}`)}
+                                                        onClick={() => navigate(`/rd?org=${org.id}`)}
                                                     >
                                                         <FaFlask />
                                                         <span className={styles.rdLabel}>{t("list.rd")}</span>

@@ -44,7 +44,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import Modal from "../modal/Modal";
 import Switch from "../switch/Switch";
 import { setFaviconBadge } from "@/utils/Favicon.ts";
-import { encodeId } from "@/utils/HashId.ts";
 import { resolveBackendMessage } from "@/utils/AppConfig.ts";
 import type { Notification as NotificationItem } from "@/types/Notification.ts";
 
@@ -317,37 +316,37 @@ const Notification: React.FC = () => {
 
         // RD 平台通知 → 跳转到对应工单详情
         if (item.type === "bug_assigned" && item.bug_id) {
-            navigate(`/rd/bugs/${encodeId(item.bug_id, "bug")}`);
+            navigate(`/rd/bugs/${item.bug_id}`);
             return;
         }
         if (item.type === "requirement_assigned" && item.requirement_id) {
-            navigate(`/rd/requirements/${encodeId(item.requirement_id, "requirement")}`);
+            navigate(`/rd/requirements/${item.requirement_id}`);
             return;
         }
         if (item.type === "task_assigned" && item.task_id) {
-            navigate(`/rd/tasks/${encodeId(item.task_id, "task")}`);
+            navigate(`/rd/tasks/${item.task_id}`);
             return;
         }
 
         // 组织创建申请通过 → 跳转到组织详情
         if (item.type === "org_apply_approved" && item.org_id) {
-            navigate(`/organization/detail/${encodeId(item.org_id, "organization")}`);
+            navigate(`/organization/detail/${item.org_id}`);
             return;
         }
 
         // 作业相关通知
         if (item.type === "assignment_submitted" && item.assignment_id) {
-            navigate(`/assignment/submissions/${encodeId(item.assignment_id, "assignment")}`);
+            navigate(`/assignment/submissions/${item.assignment_id}`);
             return;
         }
         if (item.type === "assignment_created" && item.assignment_id) {
-            navigate(`/assignment/submit/${encodeId(item.assignment_id, "assignment")}`);
+            navigate(`/assignment/submit/${item.assignment_id}`);
             return;
         }
 
         // 文章相关通知 → 跳转到文章详情
         if (item.article_id) {
-            navigate(`/article/${encodeId(item.article_id, "article")}`);
+            navigate(`/article/${item.article_id}`);
             return;
         }
 

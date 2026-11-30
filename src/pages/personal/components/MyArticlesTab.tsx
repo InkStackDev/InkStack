@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { FaEdit, FaTrash, FaPlus, FaEye, FaSearch, FaCalendarAlt, FaThumbsUp, FaComment, FaArrowDown, FaLock } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { encodeId } from "@/utils/HashId.ts";
 import CustomSelect from "@/components/customSelect/CustomSelect";
 import { confirm } from "@/components/confirm/Confirm";
 import { message } from "@/components/message/Message";
@@ -346,14 +345,14 @@ const MyArticlesTab: React.FC = () => {
                                 <button
                                     className={styles.actionButton}
                                     title={t("articles.action.view")}
-                                    onClick={() => navigate(`/article/${encodeId(article.id, "article")}`)}
+                                    onClick={() => navigate(`/article/${article.id}`)}
                                 >
                                     <FaEye />
                                 </button>
                                 <button
                                     className={styles.actionButton}
                                     title={t("articles.action.edit")}
-                                    onClick={() => navigate(`/article/edit/${encodeId(article.id, "article")}`)}
+                                    onClick={() => navigate(`/article/edit/${article.id}`)}
                                 >
                                     <FaEdit />
                                 </button>

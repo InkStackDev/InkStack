@@ -1,3 +1,4 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useLocation } from "react-router-dom";
@@ -13,7 +14,6 @@ import message from "@/components/message/Message";
 import { useRdOrg } from "@/contexts/RdOrgContext";
 import { RdPlatformService as RdAPI } from "@/services/RdPlatformService.ts";
 import AssigneeDisplay from "@/components/assigneeDisplay/AssigneeDisplay";
-import { decodeId } from "@/utils/HashId.ts";
 import type { SelectOption } from "../../types";
 import type { Requirement, Bug, Task } from "@/types/RdPlatform.ts";
 
@@ -59,7 +59,7 @@ const TicketDetail: React.FC = () => {
     const { t } = useTranslation("rd");
 
     const entityType = getTypeFromPath(location.pathname);
-    const id = encodedId ? String(decodeId(encodedId, entityType) ?? "") : "";
+    const id = String(parseRouteId(encodedId) ?? "");
 
     const [item, setItem] = useState<DetailItem | null>(null);
     const [loading, setLoading] = useState(true);

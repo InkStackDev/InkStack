@@ -1,6 +1,6 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { decodeId } from "@/utils/HashId.ts";
 import OrganizationDetailSkeleton from "@/components/organization/OrganizationDetailSkeleton";
 import ErrorState from "@/components/errorState/ErrorState";
 import AuthRequired from "@/components/auth/AuthRequired";
@@ -58,7 +58,7 @@ const TASKS_PAGE_SIZE = 15; // 任务列表每页显示的条数
 
 const OrganizationDetail: React.FC = () => {
     const { id: encodedId } = useParams<{ id: string }>();
-    const id = encodedId ? decodeId(encodedId, "organization") : null;
+    const id = parseRouteId(encodedId);
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeTab = searchParams.get("tab") || "members";

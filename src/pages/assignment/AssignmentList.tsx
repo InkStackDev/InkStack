@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { encodeId } from "@/utils/HashId.ts";
 import { FaCheckCircle, FaExclamationCircle, FaArrowRight, FaCalendarAlt, FaClipboardList, FaTasks, FaEye } from "react-icons/fa";
 import Skeleton from "@/components/skeleton/Skeleton";
 import AuthRequired from "@/components/auth/AuthRequired";
@@ -166,16 +165,14 @@ const AssignmentList: React.FC = () => {
                                             <div className={styles.buttonGroup}>
                                                 <button
                                                     className={`${styles.actionBtn} ${styles.viewBtn}`}
-                                                    onClick={() =>
-                                                        navigate(`/assignment/submissions/${encodeId(item.id, "assignment")}`)
-                                                    }
+                                                    onClick={() => navigate(`/assignment/submissions/${item.id}`)}
                                                     title={t("list.viewSubmissions")}
                                                 >
                                                     <FaEye />
                                                 </button>
                                                 <button
                                                     className={`${styles.actionBtn} ${STATUS_MAP[item.status] === "closed" ? styles.btnSecondary : styles.btnPrimary}`}
-                                                    onClick={() => navigate(`/assignment/submit/${encodeId(item.id, "assignment")}`)}
+                                                    onClick={() => navigate(`/assignment/submit/${item.id}`)}
                                                 >
                                                     {STATUS_MAP[item.status] === "closed" ? t("list.viewDetails") : t("list.goSubmit")}{" "}
                                                     <FaArrowRight />

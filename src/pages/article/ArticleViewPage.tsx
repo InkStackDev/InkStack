@@ -1,3 +1,4 @@
+import { parseRouteId } from "@/utils/RouteId.ts";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,6 @@ import AuthButtons from "@/components/authButtons/AuthButtons";
 import Avatar from "@/components/avatar/Avatar";
 import Footer from "@/components/footer/Footer";
 import { formatToChinaTime } from "@/utils/Utils.ts";
-import { decodeId } from "@/utils/HashId.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import AuthRequired from "@/components/auth/AuthRequired";
 import ArticleErrorView from "@/components/articleView/ArticleErrorView";
@@ -23,7 +23,7 @@ import { useDevToolsProtection } from "@/hooks/UseDevToolsProtection";
 const ArticleViewPage: React.FC = () => {
     useDevToolsProtection();
     const { id: encodedId } = useParams<{ id: string }>();
-    const id = encodedId ? decodeId(encodedId, "article") : null;
+    const id = parseRouteId(encodedId);
     const navigate = useNavigate();
     const { t } = useTranslation("article");
     const { t: tCommon } = useTranslation("common");

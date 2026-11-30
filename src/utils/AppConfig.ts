@@ -110,7 +110,7 @@ export function resolveBackendMessage(id?: string, params?: Record<string, unkno
     if (id) {
         const key = `backend:${id}`;
         if (i18n.exists(key)) {
-            const translate = i18n.t as (key: string, options?: Record<string, unknown>) => string;
+            const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
             return String(translate(key, params));
         }
     }

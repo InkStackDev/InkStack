@@ -5,7 +5,6 @@ import { formatDateTime } from "@/utils/Utils.ts";
 import { FaClipboardList, FaBug, FaTasks, FaExclamationTriangle, FaCode } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import Loading from "@/components/loading/Loading";
-import { encodeId } from "@/utils/HashId.ts";
 import { useRdOrg } from "@/contexts/RdOrgContext";
 import { RdPlatformService as RdAPI } from "@/services/RdPlatformService.ts";
 import AssigneeDisplay from "@/components/assigneeDisplay/AssigneeDisplay";
@@ -157,11 +156,7 @@ const Dashboard: React.FC = () => {
                         </thead>
                         <tbody>
                             {recentRequirements.map((r) => (
-                                <tr
-                                    key={r.id}
-                                    className={styles.clickableRow}
-                                    onClick={() => navigate(`/rd/requirements/${encodeId(r.id, "requirement")}`)}
-                                >
+                                <tr key={r.id} className={styles.clickableRow} onClick={() => navigate(`/rd/requirements/${r.id}`)}>
                                     <td data-label={t("dashboard.table.title")}>{r.title}</td>
                                     <td data-label={t("dashboard.table.priority")}>
                                         <span className={`${styles.badge} ${styles[`priority_${r.priority}`]}`}>
@@ -216,11 +211,7 @@ const Dashboard: React.FC = () => {
                         </thead>
                         <tbody>
                             {recentBugs.map((b) => (
-                                <tr
-                                    key={b.id}
-                                    className={styles.clickableRow}
-                                    onClick={() => navigate(`/rd/bugs/${encodeId(b.id, "bug")}`)}
-                                >
+                                <tr key={b.id} className={styles.clickableRow} onClick={() => navigate(`/rd/bugs/${b.id}`)}>
                                     <td data-label={t("dashboard.table.title")}>{b.title}</td>
                                     <td data-label={t("dashboard.table.severity")}>
                                         <span className={`${styles.badge} ${styles[`severity_${b.severity}`]}`}>
@@ -279,11 +270,7 @@ const Dashboard: React.FC = () => {
                         </thead>
                         <tbody>
                             {recentTasks.map((task) => (
-                                <tr
-                                    key={task.id}
-                                    className={styles.clickableRow}
-                                    onClick={() => navigate(`/rd/tasks/${encodeId(task.id, "task")}`)}
-                                >
+                                <tr key={task.id} className={styles.clickableRow} onClick={() => navigate(`/rd/tasks/${task.id}`)}>
                                     <td data-label={t("dashboard.table.title")}>{task.title}</td>
                                     <td data-label={t("dashboard.table.status")}>
                                         <span className={`${styles.badge} ${styles[`status_${task.status}`]}`}>

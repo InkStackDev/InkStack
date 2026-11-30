@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useRdNavigate } from "@/hooks/UseRdNavigate.ts";
 import { formatDateTime } from "@/utils/Utils.ts";
-import { encodeId } from "@/utils/HashId.ts";
 import {
     FaPlus,
     FaEye,
@@ -328,7 +327,7 @@ const TaskList: React.FC = () => {
                                         <td
                                             className={styles.titleCell}
                                             data-label={t("tasks.table.title")}
-                                            onClick={() => navigate(`/rd/tasks/${encodeId(task.id, "task")}`)}
+                                            onClick={() => navigate(`/rd/tasks/${task.id}`)}
                                         >
                                             {task.title}
                                         </td>
@@ -356,7 +355,7 @@ const TaskList: React.FC = () => {
                                                 <button
                                                     className={`${styles.actionBtn} ${styles.view}`}
                                                     title={t("tasks.actions.view")}
-                                                    onClick={() => navigate(`/rd/tasks/${encodeId(task.id, "task")}`)}
+                                                    onClick={() => navigate(`/rd/tasks/${task.id}`)}
                                                 >
                                                     <FaEye />
                                                 </button>

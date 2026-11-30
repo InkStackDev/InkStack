@@ -90,4 +90,4 @@ interface ReadLaterItem extends BlogArticle {
 
 ## 备注
 - 两个子模块通过顶部 Tab 切换：`collections`（收藏夹）与 `readlater`（稍后读）。
-- 文章详情字段与博客域共享，后端可复用文章服务。
+- 文章详情字段与内容社区域共享，后端可复用文章服务。

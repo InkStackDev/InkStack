@@ -25,7 +25,6 @@ import Avatar from "../avatar/Avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { isNormalUser, type PlatformRole as PlatformRoleType } from "@/types/Roles.ts";
 import { useEnumLabels } from "@/i18n/UseEnumLabels";
-import { encodeId } from "@/utils/HashId.ts";
 
 const Navbar: React.FC = () => {
     const navigate = useNavigate();
@@ -296,7 +295,7 @@ const Navbar: React.FC = () => {
                                                 onClick={() => {
                                                     setUserMenuOpen(false);
                                                     if (user) {
-                                                        navigate(`/profile/${encodeId(user.id, "user")}`);
+                                                        navigate(`/profile/${user.id}`);
                                                     }
                                                 }}
                                                 title={t("viewProfile")}
