@@ -1,17 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FC, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { ECharts, EChartsOption } from "@/utils/Echarts";
 import {
-    FaChartLine,
-    FaChevronLeft,
-    FaChevronRight,
     FaClock,
-    FaCode,
-    FaExchangeAlt,
     FaExclamationTriangle,
-    FaInfoCircle,
-    FaMemory,
-    FaMicrochip,
     FaNetworkWired,
     FaServer,
     FaSync,
@@ -22,33 +14,40 @@ import Button from "@/components/button/Button";
 import PageHeader from "@/components/pageHeader/PageHeader";
 import ErrorState from "@/components/errorState/ErrorState";
 import Loading from "@/components/loading/Loading";
-import Modal from "@/components/modal/Modal";
-import SearchBox from "@/components/searchBox/SearchBox";
 import Selector from "@/components/selector/Selector";
 import Switch from "@/components/switch/Switch";
+import Modal from "@/components/modal/Modal";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAsyncResource } from "@/hooks/UseAsyncResource";
 import MetricsService, {
-    type MetricsPayload,
-    type MetricsSnapshot,
+    type MetricsHistoryPoint,
+    type MetricsInstanceSummary,
+    type MetricsOverviewPayload,
     type RouteMetricsRow,
-    type RouteRateState,
 } from "@/services/MetricsService.ts";
 import { getThemeFontFamily } from "@/utils/ThemeFont";
 import styles from "./Metrics.module.css";
 
-const PAGE_SIZE = 20;
+const REFRESH_OPTIONS = [
+    { label: "10 秒", value: 10 },
+    { label: "30 秒", value: 30 },
+    { label: "60 秒", value: 60 },
+];
 
-type SortKey = "requests" | "recentQps" | "avgLatency" | "errorRate";
+const RANGE_OPTIONS = [
+    { label: "1h", value: 1 },
+    { label: "6h", value: 6 },
+    { label: "24h", value: 24 },
+];
 
-interface SummaryCard {
-    key: string;
-    icon: ReactNode;
-    color: "blue" | "green" | "orange" | "red" | "purple";
-    value: string;
-    label: string;
-    hint?: string;
-    compact?: boolean;
+const SLO_MS = 100;
+
+function cssColor(name: string, fallback: string): string {
+    if (typeof window === "undefined") {
+        return fallback;
+    }
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
 }
 
 function formatNumber(value: number, digits = 0): string {
@@ -58,47 +57,108 @@ function formatNumber(value: number, digits = 0): string {
     });
 }
 
-function formatLatencyValue(ms: number): string {
-    if (ms < 1) {
-        return `${(ms * 1000).toFixed(0)} μs`;
+function formatMs(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) {
+        return "--";
     }
-    if (ms < 1000) {
-        return `${ms.toFixed(2)} ms`;
+    if (value < 1) {
+        return `${(value * 1000).toFixed(0)} μs`;
     }
-    return `${(ms / 1000).toFixed(2)} s`;
+    if (value < 1000) {
+        return `${value.toFixed(0)} ms`;
+    }
+    return `${(value / 1000).toFixed(2)} s`;
 }
 
-function formatMemory(kb: number, fallback: string): string {
-    if (kb <= 0) {
-        return fallback;
+function formatBytes(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) {
+        return "0 B";
+    }
+    if (bytes < 1024) {
+        return `${bytes.toFixed(0)} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+        return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+    return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+}
+
+function formatMemory(kb: number): string {
+    if (!Number.isFinite(kb) || kb <= 0) {
+        return "--";
     }
     const mb = kb / 1024;
     if (mb >= 1024) {
-        return `${(mb / 1024).toFixed(2)} GB`;
+        return `${(mb / 1024).toFixed(1)} GB`;
     }
-    return `${mb.toFixed(1)} MB`;
+    return `${mb.toFixed(0)} MB`;
+}
+
+function formatUptime(seconds: number): string {
+    const value = Math.max(0, Math.floor(seconds));
+    const days = Math.floor(value / 86400);
+    const hours = Math.floor((value % 86400) / 3600);
+    if (days > 0) {
+        return `${days}d ${hours}h`;
+    }
+    const minutes = Math.floor((value % 3600) / 60);
+    if (hours > 0) {
+        return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+}
+
+function formatTime(ts: number): string {
+    return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function methodClass(method: string): string {
+    switch (method.toUpperCase()) {
+        case "POST":
+            return styles.methodPost;
+        case "PUT":
+        case "PATCH":
+            return styles.methodPut;
+        case "DELETE":
+            return styles.methodDelete;
+        default:
+            return "";
+    }
+}
+
+function instanceHealthy(instance: MetricsInstanceSummary): boolean {
+    return instance.snapshot_age_seconds >= 0 && instance.snapshot_age_seconds <= 30;
+}
+
+function buildSeries(points: MetricsHistoryPoint[], fallback: MetricsHistoryPoint): MetricsHistoryPoint[] {
+    return points.length > 0 ? points : [fallback];
 }
 
 const Metrics: FC = () => {
     const { t } = useTranslation("admin");
-    const { preset } = useTheme();
+    const { theme } = useTheme();
 
     const [autoRefresh, setAutoRefresh] = useState(false);
     const [refreshInterval, setRefreshInterval] = useState(30);
-    const [search, setSearch] = useState("");
-    const [sortKey, setSortKey] = useState<SortKey>("requests");
-    const [page, setPage] = useState(1);
+    const [rangeHours, setRangeHours] = useState(1);
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
     const [selectedRoute, setSelectedRoute] = useState<RouteMetricsRow | null>(null);
-    const [rawVisible, setRawVisible] = useState(false);
-
-    const chartRef = useRef<HTMLDivElement>(null);
-    const chartInstance = useRef<ECharts | null>(null);
-    const bucketChartRef = useRef<HTMLDivElement>(null);
-    const bucketChartInstance = useRef<ECharts | null>(null);
     const [echartsModule, setEchartsModule] = useState<typeof import("@/utils/Echarts") | null>(null);
 
-    // 图表库延迟加载：指标数据和表格先渲染，ECharts 后加载
+    const qpsRef = useRef<HTMLDivElement>(null);
+    const latencyRef = useRef<HTMLDivElement>(null);
+    const errorsRef = useRef<HTMLDivElement>(null);
+    const connectionsRef = useRef<HTMLDivElement>(null);
+    const trafficRef = useRef<HTMLDivElement>(null);
+    const qpsChart = useRef<ECharts | null>(null);
+    const latencyChart = useRef<ECharts | null>(null);
+    const errorsChart = useRef<ECharts | null>(null);
+    const connectionsChart = useRef<ECharts | null>(null);
+    const trafficChart = useRef<ECharts | null>(null);
+
     useEffect(() => {
         let cancelled = false;
         void import("@/utils/Echarts").then((module) => {
@@ -111,30 +171,21 @@ const Metrics: FC = () => {
         };
     }, []);
 
-    const fetcher = useCallback((signal: AbortSignal) => MetricsService.getMetrics(signal), []);
-    const { data: payload, loading, error, reload } = useAsyncResource<MetricsPayload>(fetcher, [], { timeoutMs: 15000 });
-
-    // 路由 QPS 由前端按相邻两次采样的 requests 增量换算，基线随 payload 更新
-    const rateStateRef = useRef<RouteRateState | null>(null);
-    const snapshotCacheRef = useRef<{ payload: MetricsPayload; snapshot: MetricsSnapshot } | null>(null);
+    const fetcher = useCallback((signal: AbortSignal) => MetricsService.getOverview(signal), []);
+    const { data: payload, loading, error, reload } = useAsyncResource<MetricsOverviewPayload>(fetcher, [], {
+        timeoutMs: 15000,
+    });
 
     const snapshot = useMemo(() => {
         if (!payload) {
             return null;
         }
-        // StrictMode 下 useMemo 可能对同一份 payload 重复求值：命中缓存，避免差分基线被刷新两次
-        if (snapshotCacheRef.current?.payload === payload) {
-            return snapshotCacheRef.current.snapshot;
-        }
-        const built = MetricsService.buildSnapshot(
+        return MetricsService.buildSnapshot(
             payload.metrics ?? [],
             payload.instance_count ?? 1,
             payload.degraded ?? false,
-            rateStateRef.current,
+            null,
         );
-        rateStateRef.current = built.rateState;
-        snapshotCacheRef.current = { payload, snapshot: built };
-        return built;
     }, [payload]);
 
     useEffect(() => {
@@ -151,365 +202,405 @@ const Metrics: FC = () => {
         return () => window.clearInterval(timer);
     }, [autoRefresh, refreshInterval, reload]);
 
-    useEffect(() => {
-        setPage(1);
-    }, [search, sortKey]);
+    const instances = payload?.instances ?? [];
+    const healthyInstances = instances.filter(instanceHealthy).length;
+    const staleInstances = instances.length - healthyInstances;
+    const history = payload?.history ?? [];
+    const filteredHistory = useMemo(() => {
+        const cutoff = Date.now() / 1000 - rangeHours * 3600;
+        return history.filter((point) => point.ts >= cutoff);
+    }, [history, rangeHours]);
 
-    useEffect(() => {
-        if (!selectedRoute) {
-            return;
-        }
-        const next = snapshot?.routes.find((row) => row.key === selectedRoute.key) ?? null;
-        if (next !== selectedRoute) {
-            setSelectedRoute(next);
-        }
-    }, [snapshot, selectedRoute]);
+    const fallbackPoint = useMemo<MetricsHistoryPoint>(() => ({
+        ts: Math.floor(Date.now() / 1000),
+        qps: snapshot?.totals.recentQps ?? 0,
+        errors: snapshot?.totals.errors ?? 0,
+        error_rate: snapshot?.totals.errorRate ?? 0,
+        p95_ms: 0,
+        p99_ms: 0,
+        http_connections: snapshot?.connections.http ?? 0,
+        ws_connections: snapshot?.connections.ws ?? 0,
+        online_users: snapshot?.connections.onlineUsers ?? 0,
+        instances: snapshot?.instanceCount ?? 0,
+        rx_bytes: 0,
+        tx_bytes: 0,
+    }), [snapshot]);
+    const chartPoints = useMemo(() => buildSeries(filteredHistory, fallbackPoint), [filteredHistory, fallbackPoint]);
+    const current = chartPoints[chartPoints.length - 1] ?? fallbackPoint;
 
-    const formatUptime = (totalSeconds: number): string => {
-        const seconds = Math.max(0, Math.floor(totalSeconds));
-        const days = Math.floor(seconds / 86400);
-        const hours = Math.floor((seconds % 86400) / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        const remainder = seconds % 60;
-        const parts: string[] = [];
-        if (days > 0) {
-            parts.push(`${days}${t("metrics.units.day")}`);
-        }
-        if (days > 0 || hours > 0) {
-            parts.push(`${hours}${t("metrics.units.hour")}`);
-        }
-        if (days > 0 || hours > 0 || minutes > 0) {
-            parts.push(`${minutes}${t("metrics.units.minute")}`);
-        }
-        parts.push(`${remainder}${t("metrics.units.second")}`);
-        return parts.join(" ");
-    };
+    const currentQps = current.qps;
+    const currentErrorRate = current.error_rate;
+    const currentP95 = current.p95_ms;
+    const currentP99 = current.p99_ms;
+    const currentHttp = current.http_connections;
+    const currentWs = current.ws_connections;
+    const currentOnline = current.online_users;
+    const currentRx = current.rx_bytes;
+    const currentTx = current.tx_bytes;
+    const totalInstances = instances.length || snapshot?.instanceCount || 0;
+    const serviceHealthy = !payload?.degraded && staleInstances === 0;
 
-    const renderLatency = (ms: number | null, maxBucketMs: number): string => {
-        if (ms !== null) {
-            return formatLatencyValue(ms);
-        }
-        if (maxBucketMs > 0) {
-            return t("metrics.format.overMaxBucket", { value: formatLatencyValue(maxBucketMs) });
-        }
-        return t("metrics.format.notAvailable");
-    };
-
-    const renderAverageLatency = (row: RouteMetricsRow): string => {
-        if (row.count <= 0) {
-            return t("metrics.format.notAvailable");
-        }
-        return formatLatencyValue(row.avgLatencyMs);
-    };
-
-    const chartRoutes = useMemo(() => {
+    const routeRows = useMemo(() => {
         if (!snapshot) {
-            return { useRecent: true, rows: [] as RouteMetricsRow[] };
+            return [] as RouteMetricsRow[];
         }
-        const useRecent = snapshot.routes.some((row) => row.recentQps > 0);
-        const rows = [...snapshot.routes].sort((a, b) => (useRecent ? b.recentQps - a.recentQps : b.avgQps - a.avgQps)).slice(0, 10);
-        return { useRecent, rows };
+        return [...snapshot.routes].sort((a, b) => b.recentQps - a.recentQps || b.requests - a.requests).slice(0, 6);
     }, [snapshot]);
 
-    useEffect(() => {
-        if (chartRoutes.rows.length === 0) {
-            chartInstance.current?.dispose();
-            chartInstance.current = null;
-            return;
-        }
+    const chartFont = getThemeFontFamily();
 
-        if (!echartsModule || !chartRef.current) {
-            return;
-        }
-        const echarts = echartsModule;
+    const chartColors = {
+        text: cssColor("--text-primary", "#111827"),
+        muted: cssColor("--text-tertiary", "#6b7280"),
+        card: cssColor("--card-bg", "#ffffff"),
+        border: cssColor("--border-primary", "#e5e7eb"),
+        split: cssColor("--border-secondary", "#f0f1f3"),
+    };
 
-        if (!chartInstance.current) {
-            chartInstance.current = echarts.init(chartRef.current, "light", { renderer: "canvas" });
-        }
+    const baseTooltip = {
+        trigger: "axis" as const,
+        backgroundColor: chartColors.card,
+        borderColor: chartColors.border,
+        borderWidth: 1,
+        textStyle: { color: chartColors.text, fontSize: 11, fontFamily: chartFont },
+    };
 
-        const chart = chartInstance.current;
-        const themeFont = getThemeFontFamily();
-        const rows = chartRoutes.rows;
-        const values = rows.map((row) => Number((chartRoutes.useRecent ? row.recentQps : row.avgQps).toFixed(3)));
-
-        const option = {
-            textStyle: {
-                fontFamily: themeFont,
-            },
-            tooltip: {
-                trigger: "axis",
-                axisPointer: { type: "shadow" },
-                backgroundColor: "#ffffff",
-                borderColor: "#e1e5e9",
-                borderWidth: 1,
-                borderRadius: 6,
-                padding: [8, 12],
-                textStyle: {
-                    color: "#333333",
-                    fontSize: 12,
-                    fontFamily: themeFont,
-                },
-                formatter: (params: any) => {
-                    const point = Array.isArray(params) ? params[0] : params;
-                    const row = rows[point?.dataIndex];
-                    if (!row) {
-                        return "";
-                    }
-                    return `
-                        <div style="padding: 4px 0; max-width: 360px;">
-                            <div style="font-weight: 600; margin-bottom: 4px; color: #333; word-break: break-all;">${row.method ? `${row.method} ${row.route}` : row.route}</div>
-                            <div style="color: #4361ee; font-weight: 500;">${t("metrics.chart.seriesName")}: ${Number(point.value).toFixed(2)}</div>
-                        </div>
-                    `;
-                },
-            },
-            grid: {
-                left: "2%",
-                right: "6%",
-                bottom: "2%",
-                top: "2%",
-                containLabel: true,
-            },
-            xAxis: {
-                type: "value",
-                axisLine: {
-                    show: false,
-                },
-                axisTick: {
-                    show: false,
-                },
-                axisLabel: {
-                    color: "#999999",
-                    fontSize: 10,
-                    formatter: (value: number) => value.toFixed(2),
-                },
-                splitLine: {
-                    lineStyle: {
-                        color: "#f0f0f0",
-                        type: "dashed",
-                        width: 1,
-                        opacity: 0.6,
-                    },
-                },
-            },
-            yAxis: {
-                type: "category",
-                inverse: true,
-                data: rows.map((row) => (row.method ? `${row.method} ${row.route}` : row.route)),
-                axisLine: {
-                    show: false,
-                },
-                axisTick: {
-                    show: false,
-                },
-                axisLabel: {
-                    color: "#666666",
-                    fontSize: 11,
-                    width: 280,
-                    overflow: "truncate",
-                    fontFamily: themeFont,
-                },
-            },
-            series: [
-                {
-                    name: t("metrics.chart.seriesName"),
-                    type: "bar",
-                    data: values,
-                    barMaxWidth: 18,
-                    itemStyle: {
-                        borderRadius: [0, 4, 4, 0],
-                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                            { offset: 0, color: "#4361ee" },
-                            { offset: 1, color: "#7c9cff" },
-                        ]),
-                    },
-                    label: {
-                        show: true,
-                        position: "right",
-                        color: "#666666",
-                        fontSize: 11,
-                        formatter: (params: any) => Number(params.value).toFixed(2),
-                    },
-                    emphasis: {
-                        itemStyle: {
-                            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                                { offset: 0, color: "#3651d4" },
-                                { offset: 1, color: "#6b8cff" },
-                            ]),
-                        },
-                    },
-                },
-            ],
-        };
-
-        chart.setOption(option as EChartsOption, true);
-
-        const handleResize = () => {
-            chart.resize();
-        };
-        window.addEventListener("resize", handleResize);
-        return () => {
-            window.removeEventListener("resize", handleResize);
-        };
-    }, [echartsModule, chartRoutes, preset, t]);
+    const axisStyle = {
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: chartColors.muted, fontSize: 10, fontFamily: chartFont },
+        splitLine: { lineStyle: { color: chartColors.split, type: "dashed" as const } },
+    };
 
     useEffect(() => {
-        if (!selectedRoute || selectedRoute.buckets.length === 0) {
-            bucketChartInstance.current?.dispose();
-            bucketChartInstance.current = null;
+        if (!echartsModule || !qpsRef.current) {
             return;
         }
-
-        if (!echartsModule || !bucketChartRef.current) {
-            return;
-        }
-        const echarts = echartsModule;
-
-        if (!bucketChartInstance.current) {
-            bucketChartInstance.current = echarts.init(bucketChartRef.current, "light", { renderer: "canvas" });
-        }
-
-        const chart = bucketChartInstance.current;
-        const themeFont = getThemeFontFamily();
-        const rows = selectedRoute.buckets.map((bucket, index) => {
-            const prev = index > 0 ? selectedRoute.buckets[index - 1] : null;
-            const intervalCount = Math.max(0, bucket.cumulative - (prev?.cumulative ?? 0));
-            const intervalRatio = selectedRoute.count > 0 ? (intervalCount / selectedRoute.count) * 100 : 0;
-            const label = prev
-                ? `${formatLatencyValue(prev.le * 1000)} ~ ${formatLatencyValue(bucket.le * 1000)}`
-                : `0 ~ ${formatLatencyValue(bucket.le * 1000)}`;
-            return {
-                label,
-                count: intervalCount,
-                ratio: Number(intervalRatio.toFixed(2)),
-            };
-        });
-
+        const chart = qpsChart.current ?? echartsModule.init(qpsRef.current, theme === "dark" ? "dark" : "light");
+        qpsChart.current = chart;
         const option: EChartsOption = {
-            textStyle: {
-                fontFamily: themeFont,
-            },
+            textStyle: { fontFamily: chartFont },
             tooltip: {
-                trigger: "axis",
-                axisPointer: { type: "shadow" },
-                backgroundColor: "#ffffff",
-                borderColor: "#e1e5e9",
-                borderWidth: 1,
-                borderRadius: 6,
-                padding: [8, 12],
-                textStyle: {
-                    color: "#333333",
-                    fontSize: 12,
-                    fontFamily: themeFont,
-                },
+                ...baseTooltip,
                 formatter: (params: any) => {
                     const point = Array.isArray(params) ? params[0] : params;
-                    const row = rows[point?.dataIndex];
-                    if (!row) {
-                        return "";
-                    }
-                    return `
-                        <div style="padding: 4px 0; max-width: 360px;">
-                            <div style="font-weight: 600; margin-bottom: 4px; color: #333; word-break: break-all;">${row.label}</div>
-                            <div style="color: #4361ee;">${t("metrics.detail.bucketIntervalCount")}: ${formatNumber(row.count)}</div>
-                            <div style="color: #666;">${t("metrics.detail.bucketRatio")}: ${row.ratio.toFixed(2)}%</div>
-                        </div>
-                    `;
+                    const item = chartPoints[point?.dataIndex];
+                    return item ? `${formatTime(item.ts)}<br/><b>${Number(item.qps).toFixed(2)}</b> QPS` : "";
                 },
             },
-            grid: {
-                left: "2%",
-                right: "8%",
-                top: "8%",
-                bottom: "2%",
-                containLabel: true,
-            },
+            grid: { left: 42, right: 26, top: 18, bottom: 26 },
             xAxis: {
-                type: "value",
-                axisLine: {
-                    show: false,
-                },
-                axisTick: {
-                    show: false,
-                },
-                axisLabel: {
-                    color: "#999999",
-                    fontSize: 10,
-                },
-                splitLine: {
-                    lineStyle: {
-                        color: "#f0f0f0",
-                        type: "dashed",
-                    },
-                },
-            },
-            yAxis: {
                 type: "category",
-                inverse: true,
-                data: rows.map((row) => row.label),
-                axisLine: {
-                    show: false,
-                },
-                axisTick: {
-                    show: false,
-                },
-                axisLabel: {
-                    color: "#666666",
-                    fontSize: 11,
-                    width: 180,
-                    overflow: "truncate",
-                    fontFamily: themeFont,
-                },
+                boundaryGap: false,
+                data: chartPoints.map((point) => formatTime(point.ts)),
+                ...axisStyle,
+                splitLine: { show: false },
+                axisLabel: { ...axisStyle.axisLabel, interval: Math.max(0, Math.floor(chartPoints.length / 6)) },
             },
+            yAxis: { type: "value", ...axisStyle, minInterval: 1 },
             series: [
                 {
-                    name: t("metrics.detail.bucketIntervalCount"),
-                    type: "bar",
-                    data: rows.map((row) => row.count),
-                    barMaxWidth: 18,
-                    itemStyle: {
-                        borderRadius: [0, 4, 4, 0],
-                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                            { offset: 0, color: "#4361ee" },
-                            { offset: 1, color: "#7c9cff" },
+                    type: "line",
+                    data: chartPoints.map((point) => point.qps),
+                    smooth: 0.25,
+                    symbol: "none",
+                    lineStyle: { width: 2, color: "#4361ee" },
+                    areaStyle: {
+                        color: new echartsModule.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: "rgba(67,97,238,0.24)" },
+                            { offset: 1, color: "rgba(67,97,238,0.01)" },
                         ]),
-                    },
-                    label: {
-                        show: true,
-                        position: "right",
-                        color: "#666666",
-                        fontSize: 11,
-                        formatter: (params: any) => {
-                            const row = rows[params.dataIndex];
-                            if (!row) {
-                                return "";
-                            }
-                            return `${formatNumber(Number(params.value))} (${row.ratio.toFixed(2)}%)`;
-                        },
                     },
                 },
             ],
         };
-
         chart.setOption(option, true);
+        const resize = () => chart.resize();
+        window.addEventListener("resize", resize);
+        return () => window.removeEventListener("resize", resize);
+    }, [echartsModule, theme, chartPoints, chartFont]);
 
-        const handleResize = () => {
-            chart.resize();
+    useEffect(() => {
+        if (!echartsModule || !latencyRef.current) {
+            return;
+        }
+        const chart = latencyChart.current ?? echartsModule.init(latencyRef.current, theme === "dark" ? "dark" : "light");
+        latencyChart.current = chart;
+        const option: EChartsOption = {
+            textStyle: { fontFamily: chartFont },
+            tooltip: {
+                ...baseTooltip,
+                formatter: (params: any) => {
+                    const list = Array.isArray(params) ? params : [params];
+                    const index = list[0]?.dataIndex ?? 0;
+                    const item = chartPoints[index];
+                    if (!item) {
+                        return "";
+                    }
+                    return `${formatTime(item.ts)}<br/>P95 <b>${formatMs(item.p95_ms)}</b><br/>P99 <b>${formatMs(item.p99_ms)}</b>`;
+                },
+            },
+            legend: {
+                top: 0,
+                right: 0,
+                itemWidth: 8,
+                itemHeight: 8,
+                textStyle: { color: chartColors.muted, fontSize: 10 },
+                data: ["P95", "P99"],
+            },
+            grid: { left: 48, right: 26, top: 26, bottom: 26 },
+            xAxis: {
+                type: "category",
+                boundaryGap: false,
+                data: chartPoints.map((point) => formatTime(point.ts)),
+                ...axisStyle,
+                splitLine: { show: false },
+                axisLabel: { ...axisStyle.axisLabel, interval: Math.max(0, Math.floor(chartPoints.length / 6)) },
+            },
+            yAxis: { type: "value", ...axisStyle, minInterval: 1 },
+            series: [
+                {
+                    name: "P95",
+                    type: "line",
+                    data: chartPoints.map((point) => point.p95_ms),
+                    smooth: 0.2,
+                    symbol: "none",
+                    lineStyle: { width: 2, color: "#d97706" },
+                    markLine: {
+                        silent: true,
+                        symbol: "none",
+                        label: { formatter: "SLO 100ms", fontSize: 9, color: "#dc2626" },
+                        lineStyle: { color: "#dc2626", type: "dashed", width: 1 },
+                        data: [{ yAxis: SLO_MS }],
+                    },
+                },
+                {
+                    name: "P99",
+                    type: "line",
+                    data: chartPoints.map((point) => point.p99_ms),
+                    smooth: 0.2,
+                    symbol: "none",
+                    lineStyle: { width: 1.5, color: "#7c3aed", type: "dashed" },
+                },
+            ],
         };
-        window.addEventListener("resize", handleResize);
-        return () => {
-            window.removeEventListener("resize", handleResize);
+        chart.setOption(option, true);
+        const resize = () => chart.resize();
+        window.addEventListener("resize", resize);
+        return () => window.removeEventListener("resize", resize);
+    }, [echartsModule, theme, chartPoints, chartFont]);
+
+    useEffect(() => {
+        if (!echartsModule || !errorsRef.current) {
+            return;
+        }
+        const chart = errorsChart.current ?? echartsModule.init(errorsRef.current, theme === "dark" ? "dark" : "light");
+        errorsChart.current = chart;
+        const option: EChartsOption = {
+            textStyle: { fontFamily: chartFont },
+            tooltip: {
+                ...baseTooltip,
+                formatter: (params: any) => {
+                    const point = Array.isArray(params) ? params[0] : params;
+                    const item = chartPoints[point?.dataIndex];
+                    return item ? `${formatTime(item.ts)}<br/><b>${formatNumber(item.errors)}</b> 错误` : "";
+                },
+            },
+            grid: { left: 42, right: 26, top: 18, bottom: 26 },
+            xAxis: {
+                type: "category",
+                data: chartPoints.map((point) => formatTime(point.ts)),
+                ...axisStyle,
+                splitLine: { show: false },
+                axisLabel: { ...axisStyle.axisLabel, interval: Math.max(0, Math.floor(chartPoints.length / 6)) },
+            },
+            yAxis: { type: "value", ...axisStyle, minInterval: 1 },
+            series: [
+                {
+                    type: "bar",
+                    data: chartPoints.map((point) => point.errors),
+                    barMaxWidth: 14,
+                    itemStyle: { color: "#f59e0b", borderRadius: [2, 2, 0, 0] },
+                },
+            ],
         };
-    }, [echartsModule, preset, selectedRoute, t]);
+        chart.setOption(option, true);
+        const resize = () => chart.resize();
+        window.addEventListener("resize", resize);
+        return () => window.removeEventListener("resize", resize);
+    }, [echartsModule, theme, chartPoints, chartFont]);
+
+    useEffect(() => {
+        if (!echartsModule || !connectionsRef.current) {
+            return;
+        }
+        const chart =
+            connectionsChart.current ?? echartsModule.init(connectionsRef.current, theme === "dark" ? "dark" : "light");
+        connectionsChart.current = chart;
+        const option: EChartsOption = {
+            textStyle: { fontFamily: chartFont },
+            tooltip: {
+                ...baseTooltip,
+                formatter: (params: any) => {
+                    const list = Array.isArray(params) ? params : [params];
+                    const index = list[0]?.dataIndex ?? 0;
+                    const item = chartPoints[index];
+                    if (!item) {
+                        return "";
+                    }
+                    return `${formatTime(item.ts)}<br/>HTTP <b>${formatNumber(item.http_connections)}</b><br/>WS <b>${formatNumber(item.ws_connections)}</b>`;
+                },
+            },
+            legend: {
+                top: 0,
+                right: 0,
+                itemWidth: 8,
+                itemHeight: 8,
+                textStyle: { color: chartColors.muted, fontSize: 10 },
+                data: ["HTTP", "WS"],
+            },
+            grid: { left: 48, right: 26, top: 26, bottom: 26 },
+            xAxis: {
+                type: "category",
+                boundaryGap: false,
+                data: chartPoints.map((point) => formatTime(point.ts)),
+                ...axisStyle,
+                splitLine: { show: false },
+                axisLabel: { ...axisStyle.axisLabel, interval: Math.max(0, Math.floor(chartPoints.length / 6)) },
+            },
+            yAxis: { type: "value", ...axisStyle, minInterval: 1 },
+            series: [
+                {
+                    name: "HTTP",
+                    type: "line",
+                    data: chartPoints.map((point) => point.http_connections),
+                    smooth: 0.25,
+                    symbol: "none",
+                    lineStyle: { width: 1.5, color: "#10b981", type: "dashed" },
+                },
+                {
+                    name: "WS",
+                    type: "line",
+                    data: chartPoints.map((point) => point.ws_connections),
+                    smooth: 0.25,
+                    symbol: "none",
+                    lineStyle: { width: 2, color: "#059669" },
+                    areaStyle: {
+                        color: new echartsModule.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: "rgba(16,185,129,0.16)" },
+                            { offset: 1, color: "rgba(16,185,129,0.01)" },
+                        ]),
+                    },
+                },
+            ],
+        };
+        chart.setOption(option, true);
+        const resize = () => chart.resize();
+        window.addEventListener("resize", resize);
+        return () => window.removeEventListener("resize", resize);
+    }, [echartsModule, theme, chartPoints, chartFont]);
+
+    useEffect(() => {
+        if (!echartsModule || !trafficRef.current) {
+            return;
+        }
+        const chart =
+            trafficChart.current ?? echartsModule.init(trafficRef.current, theme === "dark" ? "dark" : "light");
+        trafficChart.current = chart;
+        const option: EChartsOption = {
+            textStyle: { fontFamily: chartFont },
+            tooltip: {
+                ...baseTooltip,
+                formatter: (params: any) => {
+                    const list = Array.isArray(params) ? params : [params];
+                    const index = list[0]?.dataIndex ?? 0;
+                    const item = chartPoints[index];
+                    if (!item) {
+                        return "";
+                    }
+                    return `${formatTime(item.ts)}<br/>接收 <b>${formatBytes(item.rx_bytes)}</b><br/>发送 <b>${formatBytes(item.tx_bytes)}</b>`;
+                },
+            },
+            legend: {
+                top: 0,
+                right: 0,
+                itemWidth: 8,
+                itemHeight: 8,
+                textStyle: { color: chartColors.muted, fontSize: 10 },
+                data: ["接收", "发送"],
+            },
+            grid: { left: 58, right: 26, top: 26, bottom: 26 },
+            xAxis: {
+                type: "category",
+                boundaryGap: false,
+                data: chartPoints.map((point) => formatTime(point.ts)),
+                ...axisStyle,
+                splitLine: { show: false },
+                axisLabel: { ...axisStyle.axisLabel, interval: Math.max(0, Math.floor(chartPoints.length / 10)) },
+            },
+            yAxis: {
+                type: "value",
+                ...axisStyle,
+                axisLabel: { ...axisStyle.axisLabel, formatter: (value: number) => `${(value / 1024).toFixed(1)}K` },
+            },
+            series: [
+                {
+                    name: "接收",
+                    type: "line",
+                    data: chartPoints.map((point) => point.rx_bytes),
+                    smooth: 0.25,
+                    symbol: "none",
+                    lineStyle: { width: 2, color: cssColor("--accent-primary", "#2563eb") },
+                    areaStyle: {
+                        color: new echartsModule.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: "rgba(37,99,235,0.16)" },
+                            { offset: 1, color: "rgba(37,99,235,0.01)" },
+                        ]),
+                    },
+                },
+                {
+                    name: "发送",
+                    type: "line",
+                    data: chartPoints.map((point) => point.tx_bytes),
+                    smooth: 0.25,
+                    symbol: "none",
+                    lineStyle: { width: 1.5, color: "#f59e0b", type: "dashed" },
+                },
+            ],
+        };
+        chart.setOption(option, true);
+        const resize = () => chart.resize();
+        window.addEventListener("resize", resize);
+        return () => window.removeEventListener("resize", resize);
+    }, [echartsModule, theme, chartPoints, chartFont]);
 
     useEffect(() => {
         return () => {
-            chartInstance.current?.dispose();
-            chartInstance.current = null;
-            bucketChartInstance.current?.dispose();
-            bucketChartInstance.current = null;
+            qpsChart.current?.dispose();
+            latencyChart.current?.dispose();
+            errorsChart.current?.dispose();
+            connectionsChart.current?.dispose();
+            trafficChart.current?.dispose();
+            qpsChart.current = null;
+            latencyChart.current = null;
+            errorsChart.current = null;
+            connectionsChart.current = null;
+            trafficChart.current = null;
         };
     }, []);
+
+    const exportJson = useCallback(() => {
+        if (!payload) {
+            return;
+        }
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `metrics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+    }, [payload]);
 
     if (loading && !snapshot) {
         return (
@@ -537,125 +628,68 @@ const Metrics: FC = () => {
         return null;
     }
 
-    const intervalOptions = [
-        { label: t("metrics.interval.seconds10"), value: 10 },
-        { label: t("metrics.interval.seconds30"), value: 30 },
-        { label: t("metrics.interval.seconds60"), value: 60 },
-    ];
+    const alerts: Array<{ title: string; desc: string; tone: "warn" | "error" | "ok" }> = [];
+    if (payload?.degraded) {
+        alerts.push({ title: "指标聚合降级", desc: "Redis 快照不完整，当前仅展示可达实例。", tone: "error" });
+    }
+    if (staleInstances > 0) {
+        alerts.push({
+            title: `${staleInstances} 个实例快照过期`,
+            desc: "超过 30 秒未上报，检查进程存活与 Redis 连通性。",
+            tone: "warn",
+        });
+    }
+    if (currentP95 > SLO_MS) {
+        alerts.push({
+            title: `P95 超过 ${SLO_MS}ms`,
+            desc: `当前 P95 ${formatMs(currentP95)}，优先检查慢路由。`,
+            tone: "warn",
+        });
+    }
+    if (alerts.length === 0) {
+        alerts.push({ title: "依赖正常", desc: "实例快照完整，P95 在 SLO 内。", tone: "ok" });
+    }
 
-    const sortOptions = [
-        { label: t("metrics.table.sortOptions.requests"), value: "requests" },
-        { label: t("metrics.table.sortOptions.recentQps"), value: "recentQps" },
-        { label: t("metrics.table.sortOptions.avgLatency"), value: "avgLatency" },
-        { label: t("metrics.table.sortOptions.errorRate"), value: "errorRate" },
-    ];
-
-    const systemTotal = snapshot.process.systemTotalKb;
-    const systemAvailable = snapshot.process.systemAvailableKb;
-    const systemUsed = systemTotal > 0 ? Math.max(0, systemTotal - systemAvailable) : 0;
-    const systemUsedPercent = systemTotal > 0 ? Math.min(100, Math.max(0, (systemUsed / systemTotal) * 100)) : 0;
-
-    const summaryCards: SummaryCard[] = [
+    const kpis = [
+        { label: "当前 QPS", value: currentQps.toFixed(2), unit: "req/s", hint: `实例 ${totalInstances}` },
+        { label: "错误率", value: currentErrorRate.toFixed(2), unit: "%", hint: `错误 ${formatNumber(current.errors)}` },
+        { label: "P95 延迟", value: formatMs(currentP95), hint: `SLO ${SLO_MS}ms`, warn: currentP95 > SLO_MS },
+        { label: "P99 延迟", value: formatMs(currentP99), hint: "全链路聚合" },
+        { label: "HTTP 连接", value: formatNumber(currentHttp), unit: "active", hint: "Blog 实例" },
+        { label: "WS 连接", value: formatNumber(currentWs), unit: "conn", hint: "Gateway 实例" },
+        { label: "在线用户", value: formatNumber(currentOnline), unit: "users", hint: "去重" },
         {
-            key: "requests",
-            icon: <FaExchangeAlt />,
-            color: "blue",
-            value: formatNumber(snapshot.totals.requests),
-            label: t("metrics.summary.totalRequests"),
-        },
-        {
-            key: "errors",
-            icon: <FaExclamationTriangle />,
-            color: "red",
-            value: formatNumber(snapshot.totals.errors),
-            label: t("metrics.summary.totalErrors"),
-            hint: `${t("metrics.summary.errorRate")} ${snapshot.totals.errorRate.toFixed(2)}%`,
-        },
-        {
-            key: "qps",
-            icon: <FaTachometerAlt />,
-            color: "purple",
-            value: snapshot.totals.recentQps.toFixed(2),
-            label: t("metrics.summary.currentQps"),
-            hint: `${t("metrics.table.headers.avgQps")} ${snapshot.totals.avgQps.toFixed(2)}`,
-        },
-        {
-            key: "connections",
-            icon: <FaNetworkWired />,
-            color: "green",
-            value: formatNumber(snapshot.connections.http + snapshot.connections.ws),
-            label: t("metrics.summary.activeConnections"),
-            hint: t("metrics.summary.connectionDetail", {
-                http: snapshot.connections.http,
-                ws: snapshot.connections.ws,
-                devices: snapshot.connections.wsDevices,
-            }),
-        },
-        {
-            key: "online",
-            icon: <FaUsers />,
-            color: "orange",
-            value: formatNumber(snapshot.connections.onlineUsers),
-            label: t("metrics.summary.onlineUsers"),
-        },
-        {
-            key: "uptime",
-            icon: <FaClock />,
-            color: "blue",
-            value: formatUptime(snapshot.process.uptimeSeconds),
-            label: t("metrics.summary.uptime"),
-            compact: true,
+            label: "实例",
+            value: `${healthyInstances}/${totalInstances}`,
+            unit: "healthy",
+            hint: totalInstances > 0 && healthyInstances < totalInstances ? "有实例未上报" : "全部在线",
+            warn: totalInstances > 0 && healthyInstances < totalInstances,
         },
     ];
-
-    const keyword = search.trim().toLowerCase();
-    const matchedRoutes = keyword
-        ? snapshot.routes.filter((row) => row.route.toLowerCase().includes(keyword) || row.method.toLowerCase().includes(keyword))
-        : snapshot.routes;
-    const sortedRoutes = [...matchedRoutes].sort((a, b) => {
-        switch (sortKey) {
-            case "recentQps":
-                return b.recentQps - a.recentQps;
-            case "avgLatency":
-                return b.avgLatencyMs - a.avgLatencyMs;
-            case "errorRate":
-                return b.errorRate - a.errorRate;
-            case "requests":
-            default:
-                return b.requests - a.requests;
-        }
-    });
-
-    const totalPages = Math.max(1, Math.ceil(sortedRoutes.length / PAGE_SIZE));
-    const currentPage = Math.min(page, totalPages);
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    const pageRoutes = sortedRoutes.slice(startIndex, startIndex + PAGE_SIZE);
-    const hasRoutes = snapshot.routes.length > 0;
-    const hasMatches = sortedRoutes.length > 0;
 
     return (
         <div className={styles.metrics}>
             <PageHeader
                 title={t("metrics.title")}
-                description={t("metrics.description")}
+                description="先看有没有事，再看哪里慢。聚合 QPS、延迟、错误、连接与实例健康。"
                 actions={
                     <>
                         <span className={styles.lastUpdated}>
                             {lastUpdated ? t("metrics.lastUpdated", { time: lastUpdated.toLocaleTimeString() }) : ""}
                         </span>
-                        <Button variant="outline" size="small" onClick={() => setRawVisible(true)}>
-                            <FaCode /> {t("metrics.rawData")}
+                        <Button variant="outline" size="small" onClick={exportJson}>
+                            导出 JSON
                         </Button>
                         <Button size="small" loading={loading} onClick={reload}>
                             <FaSync /> {t("metrics.refresh")}
                         </Button>
                         <div className={styles.autoRefresh}>
-                            <Switch checked={autoRefresh} onChange={(checked) => setAutoRefresh(checked)} size="small" />
+                            <Switch checked={autoRefresh} onChange={setAutoRefresh} size="small" />
                             <span>{t("metrics.autoRefresh")}</span>
                         </div>
                         <Selector
                             className={styles.intervalSelector}
-                            options={intervalOptions}
+                            options={REFRESH_OPTIONS}
                             value={refreshInterval}
                             onChange={(value) => setRefreshInterval(Number(value))}
                             disabled={!autoRefresh}
@@ -663,18 +697,7 @@ const Metrics: FC = () => {
                         />
                     </>
                 }
-            >
-                <p className={styles.workerHint}>
-                    <FaInfoCircle />
-                    <span>{t("metrics.workerHint", { instances: snapshot.instanceCount })}</span>
-                </p>
-                {snapshot.degraded ? (
-                    <p className={styles.workerHint}>
-                        <FaExclamationTriangle />
-                        <span>{t("metrics.degradedHint")}</span>
-                    </p>
-                ) : null}
-            </PageHeader>
+            />
 
             {error ? (
                 <div className={styles.errorBanner}>
@@ -683,304 +706,322 @@ const Metrics: FC = () => {
                 </div>
             ) : null}
 
-            <div className={styles.statsGrid}>
-                {summaryCards.map((card) => (
-                    <div key={card.key} className={styles.statCard}>
-                        <div className={styles.statHeader}>
-                            <div className={`${styles.statIcon} ${styles[card.color]}`}>{card.icon}</div>
-                        </div>
-                        <div className={`${styles.statValue} ${card.compact ? styles.statValueCompact : ""}`}>{card.value}</div>
-                        <div className={styles.statLabel}>{card.label}</div>
-                        {card.hint ? <div className={styles.statHint}>{card.hint}</div> : null}
+            <div className={styles.shell}>
+                <div className={styles.hero}>
+                    <div className={styles.heroMain}>
+                        <span className={`${styles.healthDot} ${serviceHealthy ? "" : styles.warn}`} />
+                        <span className={styles.heroTitle}>{serviceHealthy ? "集群运行正常" : "集群有异常"}</span>
+                        <span>
+                            {totalInstances} 实例 · {instances.filter((item) => item.role === "blog").length} API ·{" "}
+                            {instances.filter((item) => item.role === "gateway").length} GW
+                        </span>
                     </div>
-                ))}
-            </div>
-
-            <div className={styles.infoGrid}>
-                <div className={styles.infoCard}>
-                    <div className={styles.infoCardHeader}>
-                        <FaServer />
-                        <h3>{t("metrics.service.title")}</h3>
-                    </div>
-                    <div className={styles.infoRows}>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.service.name")}</span>
-                            <strong>{snapshot.service?.name || t("metrics.service.unknown")}</strong>
+                    <div className={styles.heroMeta}>
+                        <div className={styles.rangeTabs}>
+                            {RANGE_OPTIONS.map((option) => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    className={`${styles.rangeTab} ${rangeHours === option.value ? styles.rangeTabActive : ""}`}
+                                    onClick={() => setRangeHours(option.value)}
+                                >
+                                    {option.label}
+                                </button>
+                            ))}
                         </div>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.service.version")}</span>
-                            <strong>{snapshot.service?.version || t("metrics.service.unknown")}</strong>
-                        </div>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.service.pid")}</span>
-                            <strong>{snapshot.service?.pid || t("metrics.service.unknown")}</strong>
-                        </div>
+                        <span>
+                            <FaClock /> 最近采样 {formatTime(current.ts)}
+                        </span>
                     </div>
                 </div>
 
-                <div className={styles.infoCard}>
-                    <div className={styles.infoCardHeader}>
-                        <FaMemory />
-                        <h3>{t("metrics.process.title")}</h3>
-                    </div>
-                    <div className={styles.infoRows}>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.process.rss")}</span>
-                            <strong>{formatMemory(snapshot.process.rssKb, t("metrics.format.notAvailable"))}</strong>
+                <div className={styles.kpis}>
+                    {kpis.map((kpi) => (
+                        <div key={kpi.label} className={styles.kpi}>
+                            <div className={styles.kpiLabel}>{kpi.label}</div>
+                            <div className={styles.kpiValue}>
+                                {kpi.value}
+                                {kpi.unit ? <small>{kpi.unit}</small> : null}
+                            </div>
+                            <div className={`${styles.kpiHint} ${kpi.warn ? styles.warn : ""}`}>{kpi.hint}</div>
                         </div>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.process.virtualMemory")}</span>
-                            <strong>{formatMemory(snapshot.process.vmKb, t("metrics.format.notAvailable"))}</strong>
-                        </div>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.process.threads")}</span>
-                            <strong>{formatNumber(snapshot.process.threads)}</strong>
-                        </div>
-                        <div className={styles.infoRow}>
-                            <span>{t("metrics.process.fibers")}</span>
-                            <strong>{formatNumber(snapshot.process.fibers)}</strong>
-                        </div>
-                    </div>
+                    ))}
                 </div>
 
-                <div className={styles.infoCard}>
-                    <div className={styles.infoCardHeader}>
-                        <FaMicrochip />
-                        <h3>{t("metrics.system.title")}</h3>
-                    </div>
-                    {systemTotal > 0 ? (
-                        <div className={styles.memorySection}>
-                            <div className={styles.memoryUsage}>
-                                {t("metrics.system.usage", { percent: systemUsedPercent.toFixed(1) })}
+                <div className={styles.charts}>
+                    <div className={styles.chartCard}>
+                        <div className={styles.chartHead}>
+                            <div>
+                                <div className={styles.chartTitle}>流量趋势</div>
+                                <div className={styles.chartSub}>QPS · 按分钟聚合</div>
                             </div>
-                            <div className={styles.memoryBar}>
-                                <div className={styles.memoryBarFill} style={{ width: `${systemUsedPercent}%` }} />
-                            </div>
-                            <div className={styles.memoryMeta}>
-                                <span>
-                                    {t("metrics.system.used", { used: formatMemory(systemUsed, t("metrics.format.notAvailable")) })}
-                                </span>
-                                <span>
-                                    {t("metrics.system.available", {
-                                        available: formatMemory(systemAvailable, t("metrics.format.notAvailable")),
-                                    })}
-                                </span>
+                            <div className={styles.chartValue}>
+                                {currentQps.toFixed(2)}
+                                <small>req/s</small>
                             </div>
                         </div>
-                    ) : (
-                        <p className={styles.infoEmpty}>{t("metrics.system.unavailable")}</p>
-                    )}
-                </div>
-            </div>
-
-            <div className={styles.card}>
-                <div className={styles.cardHeader}>
-                    <div>
-                        <h3 className={styles.cardTitle}>{t("metrics.chart.title")}</h3>
-                        <p className={styles.cardSubtitle}>
-                            {chartRoutes.useRecent ? t("metrics.chart.subtitle") : t("metrics.chart.subtitleAvg")}
-                        </p>
+                        <div ref={qpsRef} className={styles.chartBox} />
                     </div>
-                </div>
-                {chartRoutes.rows.length > 0 ? (
-                    <div className={styles.chartContainer} ref={chartRef} />
-                ) : (
-                    <div className={styles.emptyState}>{t("metrics.chart.empty")}</div>
-                )}
-            </div>
 
-            <div className={`${styles.card} ${styles.tableCard}`}>
-                <div className={styles.tableHeader}>
-                    <div className={styles.tableTitleBlock}>
-                        <h3 className={styles.cardTitle}>{t("metrics.table.title")}</h3>
-                        <span className={styles.tableCount}>{t("metrics.table.count", { count: snapshot.routes.length })}</span>
-                    </div>
-                    <div className={styles.tableActions}>
-                        <SearchBox
-                            value={search}
-                            onChange={(value) => setSearch(value)}
-                            placeholder={t("metrics.table.searchPlaceholder")}
-                            size="small"
-                            className={styles.searchBox}
-                        />
-                        <Selector
-                            className={styles.sortSelector}
-                            options={sortOptions}
-                            value={sortKey}
-                            onChange={(value) => setSortKey(value as SortKey)}
-                            size="small"
-                        />
-                    </div>
-                </div>
-
-                {!hasMatches ? (
-                    <div className={styles.emptyState}>
-                        <div className={styles.emptyIcon}>
-                            <FaChartLine />
+                    <div className={styles.chartCard}>
+                        <div className={styles.chartHead}>
+                            <div>
+                                <div className={styles.chartTitle}>延迟</div>
+                                <div className={styles.chartSub}>P95 / P99 · 毫秒</div>
+                            </div>
+                            <div className={styles.chartValue}>
+                                {formatMs(currentP95)}
+                                <small>P95</small>
+                            </div>
                         </div>
-                        <p className={styles.emptyTitle}>{hasRoutes ? t("metrics.table.noMatch") : t("metrics.table.empty")}</p>
-                        <p className={styles.emptyHint}>{hasRoutes ? t("metrics.table.noMatchHint") : t("metrics.table.emptyHint")}</p>
+                        <div ref={latencyRef} className={styles.chartBox} />
                     </div>
-                ) : (
-                    <>
-                        <div className={styles.tableWrapper}>
-                            <table className={styles.table}>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{t("metrics.table.headers.route")}</th>
-                                        <th scope="col">{t("metrics.table.headers.requests")}</th>
-                                        <th scope="col">{t("metrics.table.headers.errors")}</th>
-                                        <th scope="col">{t("metrics.table.headers.errorRate")}</th>
-                                        <th scope="col">{t("metrics.table.headers.recentQps")}</th>
-                                        <th scope="col">{t("metrics.table.headers.avgQps")}</th>
-                                        <th scope="col">{t("metrics.table.headers.avgLatency")}</th>
-                                        <th scope="col">{t("metrics.table.headers.p95")}</th>
-                                        <th scope="col">{t("metrics.table.headers.actions")}</th>
+
+                    <div className={styles.chartCard}>
+                        <div className={styles.chartHead}>
+                            <div>
+                                <div className={styles.chartTitle}>错误数</div>
+                                <div className={styles.chartSub}>业务错误 · 每分钟</div>
+                            </div>
+                            <div className={styles.chartValue}>
+                                {formatNumber(current.errors)}
+                                <small>1m</small>
+                            </div>
+                        </div>
+                        <div ref={errorsRef} className={styles.chartBox} />
+                    </div>
+
+                    <div className={styles.chartCard}>
+                        <div className={styles.chartHead}>
+                            <div>
+                                <div className={styles.chartTitle}>连接数</div>
+                                <div className={styles.chartSub}>HTTP / WS · 当前连接</div>
+                            </div>
+                            <div className={styles.chartValue}>
+                                {formatNumber(currentWs)}
+                                <small>WS</small>
+                            </div>
+                        </div>
+                        <div ref={connectionsRef} className={styles.chartBox} />
+                    </div>
+
+                    <div className={`${styles.chartCard} ${styles.chartCardWide}`}>
+                        <div className={styles.chartHead}>
+                            <div>
+                                <div className={styles.chartTitle}>应用层流量</div>
+                                <div className={styles.chartSub}>HTTP 请求/响应 + WS 帧 · 每分钟</div>
+                            </div>
+                            <div className={styles.chartValue}>
+                                {formatBytes(currentRx + currentTx)}
+                                <small>1m 合计</small>
+                            </div>
+                        </div>
+                        <div ref={trafficRef} className={styles.chartBox} />
+                    </div>
+                </div>
+
+                <div className={styles.bottom}>
+                    <div className={styles.tableCard}>
+                        <div className={styles.cardHead}>
+                            <div>
+                                <div className={styles.cardTitle}>路由指标</div>
+                                <div className={styles.cardHint}>
+                                    {snapshot.routes.length} 条有流量路由 · 按当前 QPS 排序
+                                </div>
+                            </div>
+                            <span className={styles.cardHint}>TOP 6</span>
+                        </div>
+                        <table className={styles.routeTable}>
+                            <thead>
+                                <tr>
+                                    <th>路由</th>
+                                    <th>请求</th>
+                                    <th>QPS</th>
+                                    <th>错误率</th>
+                                    <th>P95</th>
+                                    <th>P99</th>
+                                    <th>详情</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {routeRows.map((row) => (
+                                    <tr
+                                        key={row.key}
+                                        className={styles.routeRowClickable}
+                                        onClick={() => setSelectedRoute(row)}
+                                    >
+                                        <td>
+                                            <span className={`${styles.method} ${methodClass(row.method)}`}>{row.method || "GET"}</span>
+                                            <span className={styles.routeName} title={row.route}>{row.route}</span>
+                                        </td>
+                                        <td>{formatNumber(row.requests)}</td>
+                                        <td>{row.recentQps.toFixed(2)}</td>
+                                        <td className={row.errorRate > 0.5 ? styles.errHigh : ""}>
+                                            {row.errorRate.toFixed(2)}%
+                                        </td>
+                                        <td>{row.p95Ms === null ? "--" : formatMs(row.p95Ms)}</td>
+                                        <td>{row.p99Ms === null ? "--" : formatMs(row.p99Ms)}</td>
+                                        <td>
+                                            <button
+                                                type="button"
+                                                className={styles.detailBtn}
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    setSelectedRoute(row);
+                                                }}
+                                            >
+                                                查看
+                                            </button>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {pageRoutes.map((row) => (
-                                        <tr key={row.key}>
-                                            <td>
-                                                <div className={styles.routeCell}>
-                                                    {row.method ? <span className={styles.method}>{row.method}</span> : null}
-                                                    <span className={styles.route} title={row.key}>
-                                                        {row.route}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td>{formatNumber(row.requests)}</td>
-                                            <td>{formatNumber(row.errors)}</td>
-                                            <td>
-                                                <span
-                                                    className={`${styles.errorRate} ${
-                                                        row.errorRate >= 10
-                                                            ? styles.errorRateHigh
-                                                            : row.errorRate > 0
-                                                              ? styles.errorRateWarning
-                                                              : ""
-                                                    }`}
-                                                >
-                                                    {row.errorRate.toFixed(2)}%
-                                                </span>
-                                            </td>
-                                            <td>{row.recentQps.toFixed(2)}</td>
-                                            <td>{row.avgQps.toFixed(2)}</td>
-                                            <td>{renderAverageLatency(row)}</td>
-                                            <td>{renderLatency(row.p95Ms, row.maxBucketMs)}</td>
-                                            <td>
-                                                <Button size="small" variant="ghost" onClick={() => setSelectedRoute(row)}>
-                                                    {t("metrics.table.details")}
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </>
-                )}
-
-                <div className={styles.pagination}>
-                    <Button
-                        size="small"
-                        variant="outline"
-                        disabled={currentPage === 1}
-                        onClick={() => setPage(Math.max(1, currentPage - 1))}
-                    >
-                        <FaChevronLeft /> {t("metrics.table.prev")}
-                    </Button>
-                    <span className={styles.pageInfo}>{t("metrics.table.pageInfo", { current: currentPage, total: totalPages })}</span>
-                    <Button
-                        size="small"
-                        variant="outline"
-                        disabled={currentPage === totalPages}
-                        onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-                    >
-                        {t("metrics.table.next")} <FaChevronRight />
-                    </Button>
-                </div>
-            </div>
-
-            {selectedRoute ? (
-                <Modal
-                    visible
-                    title={`${t("metrics.detail.title")} · ${selectedRoute.key}`}
-                    onClose={() => setSelectedRoute(null)}
-                    size="large"
-                    footer={
-                        <Button variant="outline" onClick={() => setSelectedRoute(null)}>
-                            {t("metrics.detail.close")}
-                        </Button>
-                    }
-                >
-                    <div className={styles.detailSummary}>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.requests")}</span>
-                            <strong>{formatNumber(selectedRoute.requests)}</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.errors")}</span>
-                            <strong>{formatNumber(selectedRoute.errors)}</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.errorRate")}</span>
-                            <strong>{selectedRoute.errorRate.toFixed(2)}%</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.avgLatency")}</span>
-                            <strong>{renderAverageLatency(selectedRoute)}</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.p95")}</span>
-                            <strong>{renderLatency(selectedRoute.p95Ms, selectedRoute.maxBucketMs)}</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.p99")}</span>
-                            <strong>{renderLatency(selectedRoute.p99Ms, selectedRoute.maxBucketMs)}</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.totalCount")}</span>
-                            <strong>{formatNumber(selectedRoute.count)}</strong>
-                        </div>
-                        <div className={styles.detailSummaryItem}>
-                            <span>{t("metrics.detail.summary.totalSum")}</span>
-                            <strong>{formatLatencyValue(selectedRoute.sum * 1000)}</strong>
-                        </div>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
 
-                    <h4 className={styles.detailSectionTitle}>{t("metrics.detail.buckets")}</h4>
-                    {selectedRoute.buckets.length > 0 ? (
-                        <div className={styles.bucketChartContainer}>
-                            <div className={styles.bucketChartLegend}>
-                                <span>{t("metrics.detail.bucketRange")}</span>
-                                <span>
-                                    {t("metrics.detail.bucketIntervalCount")}
-                                    {` / ${t("metrics.detail.bucketRatio")}`}
-                                </span>
+                    <div className={styles.side}>
+                        <div className={styles.sideCard}>
+                            <div className={styles.cardHead}>
+                                <div className={styles.cardTitle}>实例矩阵</div>
+                                <span className={styles.cardHint}>{healthyInstances}/{totalInstances} 在线</span>
                             </div>
-                            <div className={styles.bucketEchart} ref={bucketChartRef} />
+                            <div className={styles.matrix}>
+                                {instances.map((instance) => (
+                                    <div key={`${instance.instance}:${instance.pid}`} className={styles.matrixRow}>
+                                        <div className={styles.matrixName}>
+                                            <span
+                                                className={`${styles.statusDot} ${instanceHealthy(instance) ? "" : styles.warn}`}
+                                            />
+                                            <span>{instance.role === "gateway" ? "gateway" : "server"}_{instance.instance}</span>
+                                            <span className={styles.matrixRole}>{instance.role}</span>
+                                        </div>
+                                        <div className={styles.matrixStats}>
+                                            <span>{formatUptime(instance.uptime_seconds)}</span>
+                                            <span><strong>{formatMemory(instance.rss_kb)}</strong></span>
+                                            <span>
+                                                conn <strong>{formatNumber(instance.http_connections + instance.ws_connections)}</strong>
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                                {instances.length === 0 ? (
+                                    <div className={styles.cardHint}>暂无实例快照</div>
+                                ) : null}
+                            </div>
                         </div>
-                    ) : (
-                        <p className={styles.detailEmpty}>{t("metrics.detail.noBuckets")}</p>
-                    )}
-                    <p className={styles.detailHint}>{t("metrics.detail.intervalHint")}</p>
-                    <p className={styles.detailHint}>{t("metrics.detail.overflowHint")}</p>
-                </Modal>
-            ) : null}
+
+                        <div className={styles.sideCard}>
+                            <div className={styles.cardHead}>
+                                <div className={styles.cardTitle}>需要关注</div>
+                                <span className={styles.cardHint}>{alerts.length} 项</span>
+                            </div>
+                            <div className={styles.alerts}>
+                                {alerts.map((alert) => (
+                                    <div
+                                        key={alert.title}
+                                        className={`${styles.alertItem} ${alert.tone === "error" ? styles.error : alert.tone === "ok" ? styles.ok : ""}`}
+                                    >
+                                        <div className={styles.alertTitle}>{alert.title}</div>
+                                        <div className={styles.alertDesc}>{alert.desc}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className={styles.footerStatus}>
+                    <span>
+                        <span className={`${styles.statusDot} ${payload?.degraded ? styles.warn : ""}`} />
+                        Redis 快照 {payload?.degraded ? "降级" : "正常"}
+                    </span>
+                    <span><FaServer /> Blog {instances.filter((item) => item.role === "blog").length}</span>
+                    <span><FaNetworkWired /> Gateway {instances.filter((item) => item.role === "gateway").length}</span>
+                    <span><FaUsers /> 在线 {formatNumber(currentOnline)}</span>
+                    <span><FaTachometerAlt /> 采样 {history.length} 点</span>
+                </div>
+            </div>
 
             <Modal
-                visible={rawVisible}
-                title={t("metrics.rawDataTitle")}
-                onClose={() => setRawVisible(false)}
+                visible={selectedRoute !== null}
+                onClose={() => setSelectedRoute(null)}
+                title="路由详情"
                 size="large"
-                footer={
-                    <Button variant="outline" onClick={() => setRawVisible(false)}>
-                        {t("metrics.detail.close")}
-                    </Button>
-                }
             >
-                <pre className={styles.rawJson}>{JSON.stringify(payload ?? {}, null, 2)}</pre>
+                {selectedRoute ? (
+                    <div className={styles.routeDetail}>
+                        <div className={styles.routeDetailPath}>
+                            <span className={`${styles.method} ${methodClass(selectedRoute.method)}`}>
+                                {selectedRoute.method || "GET"}
+                            </span>
+                            <code>{selectedRoute.route}</code>
+                        </div>
+                        <div className={styles.detailGrid}>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>请求数</span>
+                                <strong>{formatNumber(selectedRoute.requests)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>错误数</span>
+                                <strong>{formatNumber(selectedRoute.errors)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>错误率</span>
+                                <strong className={selectedRoute.errorRate > 0.5 ? styles.errHigh : ""}>
+                                    {selectedRoute.errorRate.toFixed(2)}%
+                                </strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>当前 QPS</span>
+                                <strong>{selectedRoute.recentQps.toFixed(2)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>平均 QPS</span>
+                                <strong>{selectedRoute.avgQps.toFixed(2)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>平均耗时</span>
+                                <strong>{formatMs(selectedRoute.avgLatencyMs)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>P95</span>
+                                <strong>{selectedRoute.p95Ms === null ? "--" : formatMs(selectedRoute.p95Ms)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>P99</span>
+                                <strong>{selectedRoute.p99Ms === null ? "--" : formatMs(selectedRoute.p99Ms)}</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>总耗时</span>
+                                <strong>{selectedRoute.sum.toFixed(2)} s</strong>
+                            </div>
+                            <div className={styles.detailItem}>
+                                <span className={styles.detailLabel}>最大桶</span>
+                                <strong>{formatMs(selectedRoute.maxBucketMs)}</strong>
+                            </div>
+                        </div>
+
+                        <div className={styles.detailSectionTitle}>耗时分布</div>
+                        <div className={styles.bucketList}>
+                            {selectedRoute.buckets.map((bucket, index) => {
+                                const previous = index > 0 ? selectedRoute.buckets[index - 1] : null;
+                                const count = Math.max(0, bucket.cumulative - (previous?.cumulative ?? 0));
+                                const percent = selectedRoute.count > 0 ? (count / selectedRoute.count) * 100 : 0;
+                                return (
+                                    <div className={styles.bucketRow} key={bucket.le}>
+                                        <span className={styles.bucketLabel}>≤ {bucket.le} ms</span>
+                                        <div className={styles.bucketTrack}>
+                                            <span className={styles.bucketBar} style={{ width: `${Math.min(100, percent)}%` }} />
+                                        </div>
+                                        <span className={styles.bucketValue}>
+                                            {formatNumber(count)} · {percent.toFixed(1)}%
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ) : null}
             </Modal>
         </div>
     );
