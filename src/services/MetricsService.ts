@@ -29,6 +29,48 @@ export interface MetricsPayload {
     degraded?: boolean;
 }
 
+export interface MetricsHistoryPoint {
+    ts: number;
+    qps: number;
+    errors: number;
+    error_rate: number;
+    p95_ms: number;
+    p99_ms: number;
+    http_connections: number;
+    ws_connections: number;
+    online_users: number;
+    instances: number;
+    /** 该分钟内的应用层接收字节数（HTTP + WS） */
+    rx_bytes: number;
+    /** 该分钟内的应用层发送字节数（HTTP + WS） */
+    tx_bytes: number;
+}
+
+export interface MetricsInstanceSummary {
+    instance: string;
+    role: "blog" | "gateway";
+    pid: string;
+    name: string;
+    version: string;
+    uptime_seconds: number;
+    rss_kb: number;
+    threads: number;
+    fibers: number;
+    http_connections: number;
+    ws_connections: number;
+    online_users: number;
+    snapshot_age_seconds: number;
+    /** 进程启动以来累计接收字节数 */
+    rx_bytes: number;
+    /** 进程启动以来累计发送字节数 */
+    tx_bytes: number;
+}
+
+export interface MetricsOverviewPayload extends MetricsPayload {
+    history?: MetricsHistoryPoint[];
+    instances?: MetricsInstanceSummary[];
+}
+
 export interface RouteMetricsRow {
     /** 行唯一标识：`METHOD route`（缺少 method 标签时退化为 route） */
     key: string;
@@ -185,6 +227,14 @@ export class MetricsService {
      */
     static async getMetrics(signal?: AbortSignal): Promise<MetricsPayload> {
         const response = await http.get<MetricsPayload>("/admin/metrics", signal ? { signal } : undefined);
+        return response.data ?? {};
+    }
+
+    /**
+     * 拉取运行指标总览（聚合指标 + 历史点 + 实例摘要）
+     */
+    static async getOverview(signal?: AbortSignal): Promise<MetricsOverviewPayload> {
+        const response = await http.get<MetricsOverviewPayload>("/admin/metrics/overview", signal ? { signal } : undefined);
         return response.data ?? {};
     }
 
