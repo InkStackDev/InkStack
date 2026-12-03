@@ -137,6 +137,27 @@ function buildSeries(points: MetricsHistoryPoint[], fallback: MetricsHistoryPoin
     return points.length > 0 ? points : [fallback];
 }
 
+function dedupeInstances(instances: MetricsInstanceSummary[]): MetricsInstanceSummary[] {
+    const merged = new Map<string, MetricsInstanceSummary>();
+    for (const instance of instances) {
+        const key = `${instance.role}:${instance.instance}`;
+        const prev = merged.get(key);
+        if (!prev) {
+            merged.set(key, instance);
+            continue;
+        }
+        const newest = instance.uptime_seconds < prev.uptime_seconds ? instance : prev;
+        merged.set(key, {
+            ...newest,
+            http_connections: Math.max(prev.http_connections, instance.http_connections),
+            ws_connections: Math.max(prev.ws_connections, instance.ws_connections),
+            online_users: Math.max(prev.online_users, instance.online_users),
+            snapshot_age_seconds: Math.max(prev.snapshot_age_seconds, instance.snapshot_age_seconds),
+        });
+    }
+    return Array.from(merged.values());
+}
+
 const Metrics: FC = () => {
     const { t } = useTranslation("admin");
     const { theme } = useTheme();
@@ -202,7 +223,7 @@ const Metrics: FC = () => {
         return () => window.clearInterval(timer);
     }, [autoRefresh, refreshInterval, reload]);
 
-    const instances = payload?.instances ?? [];
+    const instances = dedupeInstances(payload?.instances ?? []);
     const healthyInstances = instances.filter(instanceHealthy).length;
     const staleInstances = instances.length - healthyInstances;
     const history = payload?.history ?? [];
