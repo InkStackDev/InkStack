@@ -212,9 +212,7 @@ export class AssignmentService {
      * 删除作业 (Admin)
      */
     static async deleteAssignments(params: DeleteAssignmentParams): Promise<DeleteAssignmentResponse> {
-        const response = await http.delete<DeleteAssignmentResponse>(
-            `/assignments?ids=${encodeURIComponent(params.ids)}`,
-        );
+        const response = await http.delete<DeleteAssignmentResponse>(`/assignments?ids=${encodeURIComponent(params.ids)}`);
         return response.data;
     }
 

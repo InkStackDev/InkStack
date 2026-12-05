@@ -219,3 +219,10 @@
         padding: var(--space-4);
     }
 }
+
+.empty {
+    padding: 48px 0;
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 14px;
+}

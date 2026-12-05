@@ -145,7 +145,7 @@ const RouterConfig: React.FC = () => {
                         <Route path="/organization/detail/:id" element={<OrganizationDetail />} />
 
                         {/* 产品包列表（仅开发环境可见） */}
-                        {import.meta.env.DEV && <Route path="/products" element={<ProductList />} />}
+                        <Route path="/products" element={<ProductList />} />
 
                         {/* 用户系统：帮助中心 */}
                         <Route path="/help" element={<HelpCenter />} />

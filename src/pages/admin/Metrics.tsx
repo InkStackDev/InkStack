@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { ECharts, EChartsOption } from "@/utils/Echarts";
-import {
-    FaClock,
-    FaExclamationTriangle,
-    FaNetworkWired,
-    FaServer,
-    FaSync,
-    FaTachometerAlt,
-    FaUsers,
-} from "react-icons/fa";
+import { FaClock, FaExclamationTriangle, FaNetworkWired, FaServer, FaSync, FaTachometerAlt, FaUsers } from "react-icons/fa";
 import Button from "@/components/button/Button";
 import PageHeader from "@/components/pageHeader/PageHeader";
 import ErrorState from "@/components/errorState/ErrorState";
@@ -193,7 +185,12 @@ const Metrics: FC = () => {
     }, []);
 
     const fetcher = useCallback((signal: AbortSignal) => MetricsService.getOverview(signal), []);
-    const { data: payload, loading, error, reload } = useAsyncResource<MetricsOverviewPayload>(fetcher, [], {
+    const {
+        data: payload,
+        loading,
+        error,
+        reload,
+    } = useAsyncResource<MetricsOverviewPayload>(fetcher, [], {
         timeoutMs: 15000,
     });
 
@@ -201,12 +198,7 @@ const Metrics: FC = () => {
         if (!payload) {
             return null;
         }
-        return MetricsService.buildSnapshot(
-            payload.metrics ?? [],
-            payload.instance_count ?? 1,
-            payload.degraded ?? false,
-            null,
-        );
+        return MetricsService.buildSnapshot(payload.metrics ?? [], payload.instance_count ?? 1, payload.degraded ?? false, null);
     }, [payload]);
 
     useEffect(() => {
@@ -232,20 +224,23 @@ const Metrics: FC = () => {
         return history.filter((point) => point.ts >= cutoff);
     }, [history, rangeHours]);
 
-    const fallbackPoint = useMemo<MetricsHistoryPoint>(() => ({
-        ts: Math.floor(Date.now() / 1000),
-        qps: snapshot?.totals.recentQps ?? 0,
-        errors: snapshot?.totals.errors ?? 0,
-        error_rate: snapshot?.totals.errorRate ?? 0,
-        p95_ms: 0,
-        p99_ms: 0,
-        http_connections: snapshot?.connections.http ?? 0,
-        ws_connections: snapshot?.connections.ws ?? 0,
-        online_users: snapshot?.connections.onlineUsers ?? 0,
-        instances: snapshot?.instanceCount ?? 0,
-        rx_bytes: 0,
-        tx_bytes: 0,
-    }), [snapshot]);
+    const fallbackPoint = useMemo<MetricsHistoryPoint>(
+        () => ({
+            ts: Math.floor(Date.now() / 1000),
+            qps: snapshot?.totals.recentQps ?? 0,
+            errors: snapshot?.totals.errors ?? 0,
+            error_rate: snapshot?.totals.errorRate ?? 0,
+            p95_ms: 0,
+            p99_ms: 0,
+            http_connections: snapshot?.connections.http ?? 0,
+            ws_connections: snapshot?.connections.ws ?? 0,
+            online_users: snapshot?.connections.onlineUsers ?? 0,
+            instances: snapshot?.instanceCount ?? 0,
+            rx_bytes: 0,
+            tx_bytes: 0,
+        }),
+        [snapshot],
+    );
     const chartPoints = useMemo(() => buildSeries(filteredHistory, fallbackPoint), [filteredHistory, fallbackPoint]);
     const current = chartPoints[chartPoints.length - 1] ?? fallbackPoint;
 
@@ -455,8 +450,7 @@ const Metrics: FC = () => {
         if (!echartsModule || !connectionsRef.current) {
             return;
         }
-        const chart =
-            connectionsChart.current ?? echartsModule.init(connectionsRef.current, theme === "dark" ? "dark" : "light");
+        const chart = connectionsChart.current ?? echartsModule.init(connectionsRef.current, theme === "dark" ? "dark" : "light");
         connectionsChart.current = chart;
         const option: EChartsOption = {
             textStyle: { fontFamily: chartFont },
@@ -525,8 +519,7 @@ const Metrics: FC = () => {
         if (!echartsModule || !trafficRef.current) {
             return;
         }
-        const chart =
-            trafficChart.current ?? echartsModule.init(trafficRef.current, theme === "dark" ? "dark" : "light");
+        const chart = trafficChart.current ?? echartsModule.init(trafficRef.current, theme === "dark" ? "dark" : "light");
         trafficChart.current = chart;
         const option: EChartsOption = {
             textStyle: { fontFamily: chartFont },
@@ -846,9 +839,7 @@ const Metrics: FC = () => {
                         <div className={styles.cardHead}>
                             <div>
                                 <div className={styles.cardTitle}>路由指标</div>
-                                <div className={styles.cardHint}>
-                                    {snapshot.routes.length} 条有流量路由 · 按当前 QPS 排序
-                                </div>
+                                <div className={styles.cardHint}>{snapshot.routes.length} 条有流量路由 · 按当前 QPS 排序</div>
                             </div>
                             <span className={styles.cardHint}>TOP 6</span>
                         </div>
@@ -866,20 +857,18 @@ const Metrics: FC = () => {
                             </thead>
                             <tbody>
                                 {routeRows.map((row) => (
-                                    <tr
-                                        key={row.key}
-                                        className={styles.routeRowClickable}
-                                        onClick={() => setSelectedRoute(row)}
-                                    >
+                                    <tr key={row.key} className={styles.routeRowClickable} onClick={() => setSelectedRoute(row)}>
                                         <td>
-                                            <span className={`${styles.method} ${methodClass(row.method)}`}>{row.method || "GET"}</span>
-                                            <span className={styles.routeName} title={row.route}>{row.route}</span>
+                                            <span className={`${styles.method} ${methodClass(row.method)}`}>
+                                                {row.method || "GET"}
+                                            </span>
+                                            <span className={styles.routeName} title={row.route}>
+                                                {row.route}
+                                            </span>
                                         </td>
                                         <td>{formatNumber(row.requests)}</td>
                                         <td>{row.recentQps.toFixed(2)}</td>
-                                        <td className={row.errorRate > 0.5 ? styles.errHigh : ""}>
-                                            {row.errorRate.toFixed(2)}%
-                                        </td>
+                                        <td className={row.errorRate > 0.5 ? styles.errHigh : ""}>{row.errorRate.toFixed(2)}%</td>
                                         <td>{row.p95Ms === null ? "--" : formatMs(row.p95Ms)}</td>
                                         <td>{row.p99Ms === null ? "--" : formatMs(row.p99Ms)}</td>
                                         <td>
@@ -904,30 +893,33 @@ const Metrics: FC = () => {
                         <div className={styles.sideCard}>
                             <div className={styles.cardHead}>
                                 <div className={styles.cardTitle}>实例矩阵</div>
-                                <span className={styles.cardHint}>{healthyInstances}/{totalInstances} 在线</span>
+                                <span className={styles.cardHint}>
+                                    {healthyInstances}/{totalInstances} 在线
+                                </span>
                             </div>
                             <div className={styles.matrix}>
                                 {instances.map((instance) => (
                                     <div key={`${instance.instance}:${instance.pid}`} className={styles.matrixRow}>
                                         <div className={styles.matrixName}>
-                                            <span
-                                                className={`${styles.statusDot} ${instanceHealthy(instance) ? "" : styles.warn}`}
-                                            />
-                                            <span>{instance.role === "gateway" ? "gateway" : "server"}_{instance.instance}</span>
+                                            <span className={`${styles.statusDot} ${instanceHealthy(instance) ? "" : styles.warn}`} />
+                                            <span>
+                                                {instance.role === "gateway" ? "gateway" : "server"}_{instance.instance}
+                                            </span>
                                             <span className={styles.matrixRole}>{instance.role}</span>
                                         </div>
                                         <div className={styles.matrixStats}>
                                             <span>{formatUptime(instance.uptime_seconds)}</span>
-                                            <span><strong>{formatMemory(instance.rss_kb)}</strong></span>
                                             <span>
-                                                conn <strong>{formatNumber(instance.http_connections + instance.ws_connections)}</strong>
+                                                <strong>{formatMemory(instance.rss_kb)}</strong>
+                                            </span>
+                                            <span>
+                                                conn{" "}
+                                                <strong>{formatNumber(instance.http_connections + instance.ws_connections)}</strong>
                                             </span>
                                         </div>
                                     </div>
                                 ))}
-                                {instances.length === 0 ? (
-                                    <div className={styles.cardHint}>暂无实例快照</div>
-                                ) : null}
+                                {instances.length === 0 ? <div className={styles.cardHint}>暂无实例快照</div> : null}
                             </div>
                         </div>
 
@@ -956,19 +948,22 @@ const Metrics: FC = () => {
                         <span className={`${styles.statusDot} ${payload?.degraded ? styles.warn : ""}`} />
                         Redis 快照 {payload?.degraded ? "降级" : "正常"}
                     </span>
-                    <span><FaServer /> Blog {instances.filter((item) => item.role === "blog").length}</span>
-                    <span><FaNetworkWired /> Gateway {instances.filter((item) => item.role === "gateway").length}</span>
-                    <span><FaUsers /> 在线 {formatNumber(currentOnline)}</span>
-                    <span><FaTachometerAlt /> 采样 {history.length} 点</span>
+                    <span>
+                        <FaServer /> Blog {instances.filter((item) => item.role === "blog").length}
+                    </span>
+                    <span>
+                        <FaNetworkWired /> Gateway {instances.filter((item) => item.role === "gateway").length}
+                    </span>
+                    <span>
+                        <FaUsers /> 在线 {formatNumber(currentOnline)}
+                    </span>
+                    <span>
+                        <FaTachometerAlt /> 采样 {history.length} 点
+                    </span>
                 </div>
             </div>
 
-            <Modal
-                visible={selectedRoute !== null}
-                onClose={() => setSelectedRoute(null)}
-                title="路由详情"
-                size="large"
-            >
+            <Modal visible={selectedRoute !== null} onClose={() => setSelectedRoute(null)} title="路由详情" size="large">
                 {selectedRoute ? (
                     <div className={styles.routeDetail}>
                         <div className={styles.routeDetailPath}>
