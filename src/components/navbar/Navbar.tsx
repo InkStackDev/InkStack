@@ -12,6 +12,7 @@ import {
     FaRegComments,
     FaQuestionCircle,
     FaCube,
+    FaBookmark,
 } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import styles from "./Navbar.module.css";
@@ -329,6 +330,16 @@ const Navbar: React.FC = () => {
                                             >
                                                 <FaPen />
                                                 {t("writeArticle")}
+                                            </div>
+                                            <div
+                                                className={styles.dropdownItem}
+                                                onClick={() => {
+                                                    setUserMenuOpen(false);
+                                                    navigate("/personal?tab=bookmarks");
+                                                }}
+                                            >
+                                                <FaBookmark />
+                                                {t("bookmarks")}
                                             </div>
                                             <div className={styles.dropdownDivider}></div>
                                             {!normalUser && (

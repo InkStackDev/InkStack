@@ -1,44 +1,143 @@
+.headText {
+    min-width: 0;
+}
+
+.headText h2 {
+    margin: 0 0 4px;
+}
+
+.headDesc {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+/* ---- 分段切换 ---- */
+
+.tabBar {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-secondary);
+    border-radius: 10px;
+}
+
+.tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.tab:hover {
+    color: var(--text-primary);
+}
+
+.tabActive {
+    background: var(--card-bg);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.tabCount {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* ---- 布局 ---- */
+
 .layout {
     display: grid;
-    grid-template-columns: 220px 1fr;
-    gap: 20px;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
     align-items: start;
+}
+
+.folderPanel {
+    position: sticky;
+    top: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    background: var(--bg-secondary);
+}
+
+.folderPanelHead {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .folderList {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    background: var(--card-bg);
-    border: 1px solid var(--border-primary);
-    border-radius: 12px;
-    padding: 10px;
-    position: sticky;
-    top: 16px;
+    gap: 2px;
+    padding: 8px;
+}
+
+.folderLoading {
+    display: flex;
+    justify-content: center;
+    padding: 16px 0;
 }
 
 .folderItem {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 9px 10px;
     border: none;
-    background: none;
     border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-    color: var(--text-primary);
+    background: none;
+    color: var(--text-secondary);
+    font-size: 13px;
     text-align: left;
+    cursor: pointer;
+    transition:
+        background 0.18s ease,
+        color 0.18s ease;
 }
 
 .folderItem:hover {
     background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.folderIcon {
+    flex-shrink: 0;
+    font-size: 13px;
+    opacity: 0.8;
 }
 
 .folderActive {
-    background: var(--primary-light);
+    background: var(--card-bg);
     color: var(--primary);
     font-weight: 500;
+    box-shadow: var(--shadow-sm);
+}
+
+.folderActive .folderIcon {
+    opacity: 1;
 }
 
 .folderName {
@@ -49,83 +148,274 @@
 }
 
 .folderCount {
-    font-size: 12px;
-    color: var(--text-tertiary);
-    background: var(--bg-secondary);
-    padding: 1px 8px;
+    min-width: 20px;
+    padding: 0 6px;
     border-radius: 10px;
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 18px;
+    text-align: center;
+}
+
+.folderActive .folderCount {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+/* ---- 列表 ---- */
+
+.list {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .row {
     display: flex;
     align-items: flex-start;
-    gap: 14px;
-    padding: 18px 20px;
-    background: var(--card-bg);
-    border: 1px solid var(--border-primary);
-    border-radius: 12px;
+    gap: 16px;
+    padding: 18px 12px;
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.18s ease;
+}
+
+.row:first-child {
+    padding-top: 4px;
+}
+
+.row:last-child {
+    border-bottom: none;
 }
 
 .row:hover {
-    border-color: var(--primary);
+    background: var(--bg-hover);
 }
 
 .rowRead {
-    opacity: 0.6;
+    opacity: 0.65;
+}
+
+.thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 18px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .rowMain {
+    display: flex;
     flex: 1;
-    min-width: 0;
-    display: flex;
     flex-direction: column;
-    gap: 8px;
-}
-
-.rowActions {
-    display: flex;
     gap: 6px;
-    flex-shrink: 0;
+    min-width: 0;
 }
 
-.iconBtn {
+.articleTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.articleSummary {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.articleMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.metaItem {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--border-primary);
-    background: var(--card-bg);
-    border-radius: 8px;
-    cursor: pointer;
+    gap: 5px;
+}
+
+.categoryTag {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
     color: var(--text-secondary);
-}
-
-.iconBtn:hover {
-    color: var(--primary);
-    border-color: var(--primary);
-}
-
-.iconActive {
-    color: #16a34a;
-    border-color: #16a34a;
+    font-size: 11px;
 }
 
 .readTag {
-    font-size: 11px;
-    color: #16a34a;
-    background: #f0fdf4;
+    display: inline-flex;
+    align-items: center;
     padding: 1px 8px;
-    border-radius: 6px;
+    border-radius: 999px;
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 400;
 }
 
-@media (max-width: 768px) {
+/* ---- 操作 ---- */
+
+.rowActions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+    padding-top: 2px;
+    opacity: 0.55;
+    transition: opacity 0.18s ease;
+}
+
+.row:hover .rowActions,
+.rowActions:focus-within {
+    opacity: 1;
+}
+
+.actionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+}
+
+.actionBtn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.actionBtnActive {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* ---- 状态 ---- */
+
+.listState {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 56px 20px;
+    text-align: center;
+}
+
+.emptyIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    color: var(--text-tertiary);
+    font-size: 24px;
+}
+
+.emptyTitle {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.emptyDesc {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+/* ---- 响应式 ---- */
+
+@media (max-width: 900px) {
     .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
     }
-    .folderList {
+
+    .folderPanel {
         position: static;
+    }
+
+    .folderList {
         flex-direction: row;
         flex-wrap: wrap;
+    }
+
+    .folderItem {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .folderName {
+        flex: 0 1 auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .headText {
+        width: 100%;
+    }
+
+    .tabBar {
+        width: 100%;
+    }
+
+    .tab {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .row {
+        gap: 12px;
+        padding: 16px 0;
+    }
+
+    .thumb {
+        width: 44px;
+        height: 44px;
+        font-size: 16px;
+    }
+
+    .rowActions {
+        opacity: 1;
+    }
+
+    .actionBtn span {
+        display: none;
     }
 }

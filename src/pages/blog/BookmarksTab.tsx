@@ -1,25 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FaFolder, FaBookmark, FaRegClock, FaRegEye, FaRegUser, FaTrash, FaCheck, FaRegBookmark } from "react-icons/fa";
-import styles from "./BlogPage.module.css";
-import bmStyles from "./Bookmarks.module.css";
 import message from "@/components/message/Message";
-import Loading from "@/components/loading/Loading";
-import { formatDateTime } from "@/utils/Utils";
+import BookmarksView, { type BookmarksTabKey } from "./BookmarksView";
 import { BookmarkService, type BookmarkedArticle, type BookmarkFolder, type ReadLaterArticle } from "@/services/BookmarkService";
-
-type Tab = "collections" | "readlater";
-
-const formatDate = (timestamp: number): string => {
-    if (!timestamp) {
-        return "-";
-    }
-    return formatDateTime(timestamp).slice(0, 10);
-};
 
 const BookmarksTab: React.FC = () => {
     const { t } = useTranslation("blog");
-    const [tab, setTab] = useState<Tab>("collections");
+    const [tab, setTab] = useState<BookmarksTabKey>("collections");
     const [activeFolder, setActiveFolder] = useState(0);
     const [folders, setFolders] = useState<BookmarkFolder[]>([]);
     const [articles, setArticles] = useState<BookmarkedArticle[]>([]);
@@ -140,132 +127,23 @@ const BookmarksTab: React.FC = () => {
         }
     };
 
-    const unreadCount = readLater.filter((item) => !item.isRead).length;
-
     return (
-        <div className={styles.tabWrap}>
-            <div className={styles.tabs}>
-                <button
-                    className={`${styles.tab} ${tab === "collections" ? styles.tabActive : ""}`}
-                    onClick={() => setTab("collections")}
-                >
-                    <FaFolder style={{ marginRight: 6 }} /> {t("bookmarksTab")}
-                </button>
-                <button className={`${styles.tab} ${tab === "readlater" ? styles.tabActive : ""}`} onClick={() => setTab("readlater")}>
-                    <FaBookmark style={{ marginRight: 6 }} /> {t("readLaterTab")}
-                    <span className={styles.tabCount}>{unreadCount}</span>
-                </button>
-            </div>
-
-            {tab === "collections" && (
-                <div className={bmStyles.layout}>
-                    <aside className={bmStyles.folderList}>
-                        {foldersLoading && <Loading size="small" inline />}
-                        {!foldersLoading &&
-                            folders.map((folder) => (
-                                <button
-                                    key={folder.id}
-                                    className={`${bmStyles.folderItem} ${activeFolder === folder.id ? bmStyles.folderActive : ""}`}
-                                    onClick={() => setActiveFolder(folder.id)}
-                                >
-                                    <FaFolder />
-                                    <span className={bmStyles.folderName}>{getFolderLabel(folder)}</span>
-                                    <span className={bmStyles.folderCount}>{folder.articleCount}</span>
-                                </button>
-                            ))}
-                    </aside>
-                    <div className={styles.articleList}>
-                        {articlesLoading && (
-                            <div className={styles.empty}>
-                                <Loading size="small" />
-                            </div>
-                        )}
-                        {!articlesLoading &&
-                            articles.map((article) => (
-                                <div key={article.id} className={bmStyles.row}>
-                                    <div className={bmStyles.rowMain}>
-                                        <h3 className={styles.articleTitle}>{article.title}</h3>
-                                        <p className={styles.articleSummary}>{article.summary}</p>
-                                        <div className={styles.articleMeta}>
-                                            <span className={styles.metaItem}>
-                                                <FaRegUser /> {article.author || "-"}
-                                            </span>
-                                            <span className={styles.metaItem}>{formatDate(article.date)}</span>
-                                            <span className={styles.metaItem}>
-                                                <FaRegEye /> {article.views}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <button
-                                        className={bmStyles.iconBtn}
-                                        title={t("removeFromFolder")}
-                                        onClick={() => void removeFromFolder(article.id)}
-                                    >
-                                        <FaTrash />
-                                    </button>
-                                </div>
-                            ))}
-                        {!articlesLoading && articles.length === 0 && (
-                            <div className={styles.empty}>
-                                <div className={styles.emptyIcon}>
-                                    <FaRegBookmark />
-                                </div>
-                                {t("emptyFolder")}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {tab === "readlater" && (
-                <div className={styles.articleList}>
-                    {readLaterLoading && (
-                        <div className={styles.empty}>
-                            <Loading size="small" />
-                        </div>
-                    )}
-                    {!readLaterLoading &&
-                        readLater.map((article) => (
-                            <div key={article.id} className={`${bmStyles.row} ${article.isRead ? bmStyles.rowRead : ""}`}>
-                                <div className={bmStyles.rowMain}>
-                                    <h3 className={styles.articleTitle}>{article.title}</h3>
-                                    <p className={styles.articleSummary}>{article.summary}</p>
-                                    <div className={styles.articleMeta}>
-                                        <span className={styles.metaItem}>
-                                            <FaRegClock /> {t("addedAt", { date: formatDate(article.addedAt) })}
-                                        </span>
-                                        {article.isRead && <span className={bmStyles.readTag}>{t("read")}</span>}
-                                    </div>
-                                </div>
-                                <div className={bmStyles.rowActions}>
-                                    <button
-                                        className={`${bmStyles.iconBtn} ${article.isRead ? bmStyles.iconActive : ""}`}
-                                        title={article.isRead ? t("markUnread") : t("markRead")}
-                                        onClick={() => void toggleRead(article)}
-                                    >
-                                        <FaCheck />
-                                    </button>
-                                    <button
-                                        className={bmStyles.iconBtn}
-                                        title={t("remove")}
-                                        onClick={() => void removeReadLater(article.id)}
-                                    >
-                                        <FaTrash />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    {!readLaterLoading && readLater.length === 0 && (
-                        <div className={styles.empty}>
-                            <div className={styles.emptyIcon}>
-                                <FaBookmark />
-                            </div>
-                            {t("emptyReadLater")}
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+        <BookmarksView
+            tab={tab}
+            onTabChange={setTab}
+            folders={folders}
+            foldersLoading={foldersLoading}
+            activeFolder={activeFolder}
+            onFolderChange={setActiveFolder}
+            articles={articles}
+            articlesLoading={articlesLoading}
+            readLater={readLater}
+            readLaterLoading={readLaterLoading}
+            getFolderLabel={getFolderLabel}
+            onRemoveBookmark={(articleId) => void removeFromFolder(articleId)}
+            onToggleRead={(article) => void toggleRead(article)}
+            onRemoveReadLater={(articleId) => void removeReadLater(articleId)}
+        />
     );
 };
 

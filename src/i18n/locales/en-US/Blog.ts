@@ -1,4 +1,11 @@
 const blog = {
+    title: "My Bookmarks",
+    summary: "{{folders}} folder(s) · {{articles}} article(s)",
+    readLaterSummary: "{{total}} saved · {{unread}} unread",
+    folderPanelTitle: "Folders",
+    loading: "Loading...",
+    emptyFolderTitle: "No articles here yet",
+    emptyReadLaterTitle: "Your read later list is empty",
     bookmarksTab: "Bookmarks",
     readLaterTab: "Read Later",
     emptyFolder: "No articles in this folder",

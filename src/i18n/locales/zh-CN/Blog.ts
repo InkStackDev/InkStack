@@ -1,4 +1,11 @@
 const blog = {
+    title: "我的收藏",
+    summary: "{{folders}} 个收藏夹 · 当前 {{articles}} 篇",
+    readLaterSummary: "稍后读 {{total}} 篇 · {{unread}} 篇待读",
+    folderPanelTitle: "收藏夹",
+    loading: "加载中...",
+    emptyFolderTitle: "这里还没有文章",
+    emptyReadLaterTitle: "稍后读是空的",
     bookmarksTab: "收藏夹",
     readLaterTab: "稍后读",
     emptyFolder: "该收藏夹暂无文章",

@@ -76,6 +76,8 @@ import {
     ThumbsUp,
     Send,
     Loader2,
+    Bookmark,
+    BookmarkCheck,
 } from "lucide-react";
 import styles from "./ArticleView.module.css";
 import Avatar from "@/components/avatar/Avatar";
@@ -87,6 +89,7 @@ import CommentService from "@/services/CommentService.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import message from "@/components/message/Message";
+import { BookmarkService } from "@/services/BookmarkService";
 
 interface Heading {
     id: string;
@@ -186,6 +189,10 @@ const ArticleView: React.FC<ArticleViewProps> = ({
     const [followersCount, setFollowersCount] = useState(authorStats?.followers ?? 0);
     const [isLiked, setIsLiked] = useState(false);
     const [likeLoading, setLikeLoading] = useState(false);
+    const [isBookmarked, setIsBookmarked] = useState(false);
+    const [bookmarkLoading, setBookmarkLoading] = useState(false);
+    const [isReadLater, setIsReadLater] = useState(false);
+    const [readLaterLoading, setReadLaterLoading] = useState(false);
     const [likesCount, setLikesCount] = useState(praises);
     const [authorLikesCount, setAuthorLikesCount] = useState(authorStats?.likes ?? 0);
     const [commentsList, setCommentsList] = useState<ArticleComment[]>([]);
@@ -381,6 +388,90 @@ const ArticleView: React.FC<ArticleViewProps> = ({
             }
         }
     }, [articleId, commentsList.length, t]);
+
+    // 收藏 / 稍后读状态（后端暂无单文章状态接口，取列表首屏判断）
+    useEffect(() => {
+        if (!isAuthenticated || !articleId) {
+            setIsBookmarked(false);
+            setIsReadLater(false);
+            return;
+        }
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const [bookmarks, readLater] = await Promise.all([
+                    BookmarkService.getBookmarks(0, 1, 100),
+                    BookmarkService.getReadLater(1, 100),
+                ]);
+                if (cancelled) {
+                    return;
+                }
+                const id = String(articleId);
+                setIsBookmarked(bookmarks.list.some((item) => item.id === id));
+                setIsReadLater(readLater.list.some((item) => item.id === id));
+            } catch {
+                // 状态判断失败时保持默认未收藏
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [isAuthenticated, articleId]);
+
+    const handleBookmarkToggle = async () => {
+        if (!isAuthenticated) {
+            message.info(t("toast.signInFirst"));
+            navigate("/auth?redirect=" + encodeURIComponent(window.location.pathname + window.location.search));
+            return;
+        }
+        if (!articleId) {
+            return;
+        }
+        setBookmarkLoading(true);
+        try {
+            if (isBookmarked) {
+                await BookmarkService.removeBookmark(articleId);
+                setIsBookmarked(false);
+                message.success(t("toast.bookmarkRemoved"));
+            } else {
+                await BookmarkService.addBookmark(articleId);
+                setIsBookmarked(true);
+                message.success(t("toast.bookmarkSuccess"));
+            }
+        } catch (err: any) {
+            message.error(err?.message || t("toast.actionFailed"));
+        } finally {
+            setBookmarkLoading(false);
+        }
+    };
+
+    const handleReadLaterToggle = async () => {
+        if (!isAuthenticated) {
+            message.info(t("toast.signInFirst"));
+            navigate("/auth?redirect=" + encodeURIComponent(window.location.pathname + window.location.search));
+            return;
+        }
+        if (!articleId) {
+            return;
+        }
+        setReadLaterLoading(true);
+        try {
+            if (isReadLater) {
+                await BookmarkService.removeReadLater(articleId);
+                setIsReadLater(false);
+                message.success(t("toast.readLaterRemoved"));
+            } else {
+                await BookmarkService.addReadLater(articleId);
+                setIsReadLater(true);
+                message.success(t("toast.readLaterSuccess"));
+            }
+        } catch (err: any) {
+            message.error(err?.message || t("toast.actionFailed"));
+        } finally {
+            setReadLaterLoading(false);
+        }
+    };
 
     const handleFollowToggle = async () => {
         if (!isAuthenticated) {
@@ -1047,6 +1138,32 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                         </ReactMarkdown>
                     </div>
                 </article>
+
+                {/* 文章尾部操作 */}
+                <div className={styles.articleFooterActions}>
+                    <button
+                        className={`${styles.articleAction} ${isBookmarked ? styles.articleActionActive : ""}`}
+                        onClick={() => void handleBookmarkToggle()}
+                        disabled={bookmarkLoading}
+                    >
+                        {bookmarkLoading ? (
+                            <Loader2 size={15} className={styles.loadingSpin} />
+                        ) : isBookmarked ? (
+                            <BookmarkCheck size={15} />
+                        ) : (
+                            <Bookmark size={15} />
+                        )}
+                        {isBookmarked ? t("view.bookmarked") : t("view.bookmark")}
+                    </button>
+                    <button
+                        className={`${styles.articleAction} ${isReadLater ? styles.articleActionActive : ""}`}
+                        onClick={() => void handleReadLaterToggle()}
+                        disabled={readLaterLoading}
+                    >
+                        {readLaterLoading ? <Loader2 size={15} className={styles.loadingSpin} /> : <Clock size={15} />}
+                        {isReadLater ? t("view.readLaterAdded") : t("view.readLater")}
+                    </button>
+                </div>
 
                 {/* 评论区域 */}
                 {settings.allowComments ? (
