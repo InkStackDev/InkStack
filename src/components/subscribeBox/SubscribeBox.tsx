@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaRss } from "react-icons/fa";
 import styles from "./SubscribeBox.module.css";
+import message from "@/components/message/Message";
+import { SubscriptionService } from "@/services/SubscriptionService";
 
 const SubscribeBox: React.FC = () => {
     const { t } = useTranslation("components");
@@ -13,20 +15,27 @@ const SubscribeBox: React.FC = () => {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!isValidEmail(email)) {
-            alert(t("subscribeBox.invalidEmail"));
+            message.warn(t("subscribeBox.invalidEmail"));
             return;
         }
 
         setIsSubmitting(true);
-        // 模拟接口请求（实际项目中替换为真实接口）
-        setTimeout(() => {
-            alert(t("subscribeBox.success", { email }));
+        try {
+            const result = await SubscriptionService.subscribe(email);
+            if (result.status === "subscribed") {
+                message.success(t("subscribeBox.success", { email }));
+            } else {
+                message.success(t("subscribeBox.pending", { email }));
+            }
             setEmail("");
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
+        } finally {
             setIsSubmitting(false);
-        }, 1500);
+        }
     };
 
     return (

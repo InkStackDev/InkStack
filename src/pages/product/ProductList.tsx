@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { FaCube, FaCode, FaDownload, FaUserFriends, FaWrench, FaPuzzlePiece, FaLayerGroup } from "react-icons/fa";
 import PageHeader from "@/components/pageHeader/PageHeader";
 import styles from "./ProductList.module.css";
-import { MOCK_PRODUCTS } from "./MockProducts";
+import Loading from "@/components/loading/Loading";
+import { ProductService, type ProductPackage } from "@/services/ProductService";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
     工具: <FaWrench />,
@@ -14,6 +15,39 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 const TONES = [styles.tone0, styles.tone1, styles.tone2, styles.tone3];
 
 const ProductList: React.FC = () => {
+    const [products, setProducts] = useState<ProductPackage[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const result = await ProductService.getProducts();
+                if (!cancelled) {
+                    setProducts(result.list);
+                }
+            } catch {
+                // 错误提示由 Http 拦截器统一处理
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    if (loading) {
+        return (
+            <div className={styles.mainContent}>
+                <Loading size="large" />
+            </div>
+        );
+    }
+
     return (
         <div className={styles.mainContent}>
             <PageHeader
@@ -26,7 +60,7 @@ const ProductList: React.FC = () => {
             />
 
             <div className={styles.grid}>
-                {MOCK_PRODUCTS.map((product, index) => (
+                {products.map((product, index) => (
                     <article key={product.id} className={styles.card}>
                         <div className={styles.cardHeader}>
                             <div className={`${styles.cardIcon} ${TONES[index % TONES.length]}`}>
@@ -54,6 +88,7 @@ const ProductList: React.FC = () => {
                     </article>
                 ))}
             </div>
+            {products.length === 0 && <div className={styles.empty}>暂无产品包</div>}
         </div>
     );
 };

@@ -102,9 +102,7 @@ export class CommentService {
 
     /** 批量删除 */
     static async batchDelete(ids: string[]): Promise<BatchOperationResponse> {
-        const response = await http.delete<BatchOperationResponse>(
-            `/admin/comments?ids=${encodeURIComponent(ids.join(","))}`,
-        );
+        const response = await http.delete<BatchOperationResponse>(`/admin/comments?ids=${encodeURIComponent(ids.join(","))}`);
         return response.data;
     }
 

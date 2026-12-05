@@ -1,67 +1,146 @@
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaFolder, FaBookmark, FaRegClock, FaRegEye, FaRegUser, FaTrash, FaCheck, FaRegBookmark } from "react-icons/fa";
 import styles from "./BlogPage.module.css";
 import bmStyles from "./Bookmarks.module.css";
 import message from "@/components/message/Message";
-import { getMockArticles, type BlogArticle } from "./MockBlog";
-
-type FolderNameKey = "folders.all" | "folders.fe" | "folders.sec";
-
-interface Folder {
-    id: string;
-    name: FolderNameKey;
-    articleIds: string[];
-}
-
-const MOCK_FOLDERS: Folder[] = [
-    { id: "all", name: "folders.all", articleIds: ["1", "2", "4", "5"] },
-    { id: "fe", name: "folders.fe", articleIds: ["1", "4"] },
-    { id: "sec", name: "folders.sec", articleIds: ["2", "7"] },
-];
-
-interface ReadLater extends BlogArticle {
-    addedAt: string;
-    read: boolean;
-}
+import Loading from "@/components/loading/Loading";
+import { formatDateTime } from "@/utils/Utils";
+import { BookmarkService, type BookmarkedArticle, type BookmarkFolder, type ReadLaterArticle } from "@/services/BookmarkService";
 
 type Tab = "collections" | "readlater";
 
+const formatDate = (timestamp: number): string => {
+    if (!timestamp) {
+        return "-";
+    }
+    return formatDateTime(timestamp).slice(0, 10);
+};
+
 const BookmarksTab: React.FC = () => {
-    const { t, i18n } = useTranslation("blog");
+    const { t } = useTranslation("blog");
     const [tab, setTab] = useState<Tab>("collections");
-    const [activeFolder, setActiveFolder] = useState("all");
-    const [folders, setFolders] = useState<Folder[]>(MOCK_FOLDERS);
-    const [readLater, setReadLater] = useState<ReadLater[]>(() => {
-        const mock = getMockArticles();
-        return [
-            { ...mock[2], addedAt: "2026-07-11", read: false },
-            { ...mock[5], addedAt: "2026-07-09", read: false },
-            { ...mock[7], addedAt: "2026-07-05", read: true },
-        ];
-    });
+    const [activeFolder, setActiveFolder] = useState(0);
+    const [folders, setFolders] = useState<BookmarkFolder[]>([]);
+    const [articles, setArticles] = useState<BookmarkedArticle[]>([]);
+    const [readLater, setReadLater] = useState<ReadLaterArticle[]>([]);
+    const [foldersLoading, setFoldersLoading] = useState(true);
+    const [articlesLoading, setArticlesLoading] = useState(true);
+    const [readLaterLoading, setReadLaterLoading] = useState(true);
+    const [refreshKey, setRefreshKey] = useState(0);
 
-    const folderArticles = useMemo(() => {
-        const f = folders.find((x) => x.id === activeFolder);
-        if (!f) {
-            return [];
+    const getFolderLabel = useCallback(
+        (folder: BookmarkFolder) => {
+            if (!folder.name) {
+                return t("folders.all");
+            }
+            return folder.name;
+        },
+        [t],
+    );
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const list = await BookmarkService.getFolders();
+                if (!cancelled) {
+                    setFolders(list);
+                }
+            } catch {
+                // 错误提示由 Http 拦截器统一处理
+            } finally {
+                if (!cancelled) {
+                    setFoldersLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [refreshKey]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            setArticlesLoading(true);
+            try {
+                const result = await BookmarkService.getBookmarks(activeFolder);
+                if (!cancelled) {
+                    setArticles(result.list);
+                }
+            } catch {
+                if (!cancelled) {
+                    setArticles([]);
+                }
+            } finally {
+                if (!cancelled) {
+                    setArticlesLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [activeFolder, refreshKey]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const result = await BookmarkService.getReadLater();
+                if (!cancelled) {
+                    setReadLater(result.list);
+                }
+            } catch {
+                if (!cancelled) {
+                    setReadLater([]);
+                }
+            } finally {
+                if (!cancelled) {
+                    setReadLaterLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [refreshKey]);
+
+    const removeFromFolder = async (articleId: string) => {
+        try {
+            await BookmarkService.removeBookmark(articleId, activeFolder > 0 ? activeFolder : undefined);
+            message.success(t("message.removedFromFolder"));
+            setRefreshKey((key) => key + 1);
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
         }
-        return getMockArticles().filter((a) => f.articleIds.includes(a.id));
-    }, [folders, activeFolder, i18n.language]);
-
-    const removeFromFolder = (articleId: string) => {
-        setFolders((prev) => prev.map((f) => ({ ...f, articleIds: f.articleIds.filter((id) => id !== articleId) })));
-        message.success(t("message.removedFromFolder"));
     };
 
-    const toggleRead = (id: string) => {
-        setReadLater((prev) => prev.map((r) => (r.id === id ? { ...r, read: !r.read } : r)));
+    const toggleRead = async (article: ReadLaterArticle) => {
+        const nextRead = !article.isRead;
+        setReadLater((prev) => prev.map((item) => (item.id === article.id ? { ...item, isRead: nextRead } : item)));
+        try {
+            await BookmarkService.setReadLaterRead(article.id, nextRead);
+        } catch {
+            setReadLater((prev) => prev.map((item) => (item.id === article.id ? { ...item, isRead: article.isRead } : item)));
+        }
     };
 
-    const removeReadLater = (id: string) => {
-        setReadLater((prev) => prev.filter((r) => r.id !== id));
-        message.success(t("message.removed"));
+    const removeReadLater = async (articleId: string) => {
+        try {
+            await BookmarkService.removeReadLater(articleId);
+            setReadLater((prev) => prev.filter((item) => item.id !== articleId));
+            message.success(t("message.removed"));
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
+        }
     };
+
+    const unreadCount = readLater.filter((item) => !item.isRead).length;
 
     return (
         <div className={styles.tabWrap}>
@@ -74,51 +153,59 @@ const BookmarksTab: React.FC = () => {
                 </button>
                 <button className={`${styles.tab} ${tab === "readlater" ? styles.tabActive : ""}`} onClick={() => setTab("readlater")}>
                     <FaBookmark style={{ marginRight: 6 }} /> {t("readLaterTab")}
-                    <span className={styles.tabCount}>{readLater.filter((r) => !r.read).length}</span>
+                    <span className={styles.tabCount}>{unreadCount}</span>
                 </button>
             </div>
 
             {tab === "collections" && (
                 <div className={bmStyles.layout}>
                     <aside className={bmStyles.folderList}>
-                        {folders.map((f) => (
-                            <button
-                                key={f.id}
-                                className={`${bmStyles.folderItem} ${activeFolder === f.id ? bmStyles.folderActive : ""}`}
-                                onClick={() => setActiveFolder(f.id)}
-                            >
-                                <FaFolder />
-                                <span className={bmStyles.folderName}>{t(f.name)}</span>
-                                <span className={bmStyles.folderCount}>{f.articleIds.length}</span>
-                            </button>
-                        ))}
+                        {foldersLoading && <Loading size="small" inline />}
+                        {!foldersLoading &&
+                            folders.map((folder) => (
+                                <button
+                                    key={folder.id}
+                                    className={`${bmStyles.folderItem} ${activeFolder === folder.id ? bmStyles.folderActive : ""}`}
+                                    onClick={() => setActiveFolder(folder.id)}
+                                >
+                                    <FaFolder />
+                                    <span className={bmStyles.folderName}>{getFolderLabel(folder)}</span>
+                                    <span className={bmStyles.folderCount}>{folder.articleCount}</span>
+                                </button>
+                            ))}
                     </aside>
                     <div className={styles.articleList}>
-                        {folderArticles.map((a) => (
-                            <div key={a.id} className={bmStyles.row}>
-                                <div className={bmStyles.rowMain}>
-                                    <h3 className={styles.articleTitle}>{a.title}</h3>
-                                    <p className={styles.articleSummary}>{a.summary}</p>
-                                    <div className={styles.articleMeta}>
-                                        <span className={styles.metaItem}>
-                                            <FaRegUser /> {a.author}
-                                        </span>
-                                        <span className={styles.metaItem}>{a.date}</span>
-                                        <span className={styles.metaItem}>
-                                            <FaRegEye /> {a.views}
-                                        </span>
-                                    </div>
-                                </div>
-                                <button
-                                    className={bmStyles.iconBtn}
-                                    title={t("removeFromFolder")}
-                                    onClick={() => removeFromFolder(a.id)}
-                                >
-                                    <FaTrash />
-                                </button>
+                        {articlesLoading && (
+                            <div className={styles.empty}>
+                                <Loading size="small" />
                             </div>
-                        ))}
-                        {folderArticles.length === 0 && (
+                        )}
+                        {!articlesLoading &&
+                            articles.map((article) => (
+                                <div key={article.id} className={bmStyles.row}>
+                                    <div className={bmStyles.rowMain}>
+                                        <h3 className={styles.articleTitle}>{article.title}</h3>
+                                        <p className={styles.articleSummary}>{article.summary}</p>
+                                        <div className={styles.articleMeta}>
+                                            <span className={styles.metaItem}>
+                                                <FaRegUser /> {article.author || "-"}
+                                            </span>
+                                            <span className={styles.metaItem}>{formatDate(article.date)}</span>
+                                            <span className={styles.metaItem}>
+                                                <FaRegEye /> {article.views}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <button
+                                        className={bmStyles.iconBtn}
+                                        title={t("removeFromFolder")}
+                                        onClick={() => void removeFromFolder(article.id)}
+                                    >
+                                        <FaTrash />
+                                    </button>
+                                </div>
+                            ))}
+                        {!articlesLoading && articles.length === 0 && (
                             <div className={styles.empty}>
                                 <div className={styles.emptyIcon}>
                                     <FaRegBookmark />
@@ -132,33 +219,43 @@ const BookmarksTab: React.FC = () => {
 
             {tab === "readlater" && (
                 <div className={styles.articleList}>
-                    {readLater.map((r) => (
-                        <div key={r.id} className={`${bmStyles.row} ${r.read ? bmStyles.rowRead : ""}`}>
-                            <div className={bmStyles.rowMain}>
-                                <h3 className={styles.articleTitle}>{r.title}</h3>
-                                <p className={styles.articleSummary}>{r.summary}</p>
-                                <div className={styles.articleMeta}>
-                                    <span className={styles.metaItem}>
-                                        <FaRegClock /> {t("addedAt", { date: r.addedAt })}
-                                    </span>
-                                    {r.read && <span className={bmStyles.readTag}>{t("read")}</span>}
+                    {readLaterLoading && (
+                        <div className={styles.empty}>
+                            <Loading size="small" />
+                        </div>
+                    )}
+                    {!readLaterLoading &&
+                        readLater.map((article) => (
+                            <div key={article.id} className={`${bmStyles.row} ${article.isRead ? bmStyles.rowRead : ""}`}>
+                                <div className={bmStyles.rowMain}>
+                                    <h3 className={styles.articleTitle}>{article.title}</h3>
+                                    <p className={styles.articleSummary}>{article.summary}</p>
+                                    <div className={styles.articleMeta}>
+                                        <span className={styles.metaItem}>
+                                            <FaRegClock /> {t("addedAt", { date: formatDate(article.addedAt) })}
+                                        </span>
+                                        {article.isRead && <span className={bmStyles.readTag}>{t("read")}</span>}
+                                    </div>
+                                </div>
+                                <div className={bmStyles.rowActions}>
+                                    <button
+                                        className={`${bmStyles.iconBtn} ${article.isRead ? bmStyles.iconActive : ""}`}
+                                        title={article.isRead ? t("markUnread") : t("markRead")}
+                                        onClick={() => void toggleRead(article)}
+                                    >
+                                        <FaCheck />
+                                    </button>
+                                    <button
+                                        className={bmStyles.iconBtn}
+                                        title={t("remove")}
+                                        onClick={() => void removeReadLater(article.id)}
+                                    >
+                                        <FaTrash />
+                                    </button>
                                 </div>
                             </div>
-                            <div className={bmStyles.rowActions}>
-                                <button
-                                    className={`${bmStyles.iconBtn} ${r.read ? bmStyles.iconActive : ""}`}
-                                    title={r.read ? t("markUnread") : t("markRead")}
-                                    onClick={() => toggleRead(r.id)}
-                                >
-                                    <FaCheck />
-                                </button>
-                                <button className={bmStyles.iconBtn} title={t("remove")} onClick={() => removeReadLater(r.id)}>
-                                    <FaTrash />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
-                    {readLater.length === 0 && (
+                        ))}
+                    {!readLaterLoading && readLater.length === 0 && (
                         <div className={styles.empty}>
                             <div className={styles.emptyIcon}>
                                 <FaBookmark />
