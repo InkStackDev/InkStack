@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import message from "@/components/message/Message";
+import { confirm } from "@/components/confirm/Confirm";
 import BookmarksView, { type BookmarksTabKey } from "./BookmarksView";
 import { BookmarkService, type BookmarkedArticle, type BookmarkFolder, type ReadLaterArticle } from "@/services/BookmarkService";
 
@@ -97,7 +98,80 @@ const BookmarksTab: React.FC = () => {
         };
     }, [refreshKey]);
 
-    const removeFromFolder = async (articleId: string) => {
+    const createFolder = async (name: string): Promise<boolean> => {
+        try {
+            const folder = await BookmarkService.createFolder(name);
+            message.success(t("message.folderCreated"));
+            setRefreshKey((key) => key + 1);
+            setActiveFolder(folder.id);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const renameFolder = async (folderId: number, name: string): Promise<boolean> => {
+        try {
+            await BookmarkService.renameFolder(folderId, name);
+            message.success(t("message.folderRenamed"));
+            setRefreshKey((key) => key + 1);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const deleteFolder = async (folder: BookmarkFolder) => {
+        const ok = await confirm({
+            title: t("folderDeleteTitle"),
+            content: t("folderDeleteContent", { name: folder.name, count: folder.articleCount }),
+            confirmText: t("deleteFolder"),
+            cancelText: t("cancel"),
+        });
+        if (!ok) {
+            return;
+        }
+        try {
+            const result = await BookmarkService.deleteFolder(folder.id);
+            message.success(t("message.folderDeleted", { count: result.movedBookmarks }));
+            if (activeFolder === folder.id) {
+                setActiveFolder(0);
+            }
+            setRefreshKey((key) => key + 1);
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
+        }
+    };
+
+    const moveBookmark = async (articleId: string, fromFolderId: number, toFolderId: number): Promise<boolean> => {
+        if (fromFolderId <= 0) {
+            return false;
+        }
+        try {
+            await BookmarkService.moveBookmark(articleId, fromFolderId, toFolderId);
+            const target = folders.find((folder) => folder.id === toFolderId);
+            message.success(
+                t("message.moved", {
+                    name: toFolderId === 0 ? t("folders.uncategorized") : (target?.name ?? ""),
+                }),
+            );
+            setRefreshKey((key) => key + 1);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const removeFromFolder = async (articleId: string, title: string) => {
+        const ok = await confirm({
+            title: activeFolder > 0 ? t("bookmarkRemoveTitle") : t("bookmarkDeleteTitle"),
+            content: activeFolder > 0 ? t("bookmarkRemoveContent", { title }) : t("bookmarkDeleteContent", { title }),
+            confirmText: t("remove"),
+            cancelText: t("cancel"),
+        });
+        if (!ok) {
+            return;
+        }
         try {
             await BookmarkService.removeBookmark(articleId, activeFolder > 0 ? activeFolder : undefined);
             message.success(t("message.removedFromFolder"));
@@ -117,7 +191,16 @@ const BookmarksTab: React.FC = () => {
         }
     };
 
-    const removeReadLater = async (articleId: string) => {
+    const removeReadLater = async (articleId: string, title: string) => {
+        const ok = await confirm({
+            title: t("readLaterRemoveTitle"),
+            content: t("readLaterRemoveContent", { title }),
+            confirmText: t("remove"),
+            cancelText: t("cancel"),
+        });
+        if (!ok) {
+            return;
+        }
         try {
             await BookmarkService.removeReadLater(articleId);
             setReadLater((prev) => prev.filter((item) => item.id !== articleId));
@@ -140,9 +223,13 @@ const BookmarksTab: React.FC = () => {
             readLater={readLater}
             readLaterLoading={readLaterLoading}
             getFolderLabel={getFolderLabel}
-            onRemoveBookmark={(articleId) => void removeFromFolder(articleId)}
+            onRemoveBookmark={(articleId, title) => void removeFromFolder(articleId, title)}
+            onMoveBookmark={moveBookmark}
             onToggleRead={(article) => void toggleRead(article)}
-            onRemoveReadLater={(articleId) => void removeReadLater(articleId)}
+            onRemoveReadLater={(articleId, title) => void removeReadLater(articleId, title)}
+            onCreateFolder={createFolder}
+            onRenameFolder={renameFolder}
+            onDeleteFolder={(folder) => void deleteFolder(folder)}
         />
     );
 };

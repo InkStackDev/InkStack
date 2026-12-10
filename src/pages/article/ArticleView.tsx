@@ -78,6 +78,7 @@ import {
     Loader2,
     Bookmark,
     BookmarkCheck,
+    Folder,
 } from "lucide-react";
 import styles from "./ArticleView.module.css";
 import Avatar from "@/components/avatar/Avatar";
@@ -89,7 +90,9 @@ import CommentService from "@/services/CommentService.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import message from "@/components/message/Message";
-import { BookmarkService } from "@/services/BookmarkService";
+import { BookmarkService, type BookmarkFolder } from "@/services/BookmarkService";
+import Modal from "@/components/modal/Modal";
+import Button from "@/components/button/Button";
 
 interface Heading {
     id: string;
@@ -191,6 +194,11 @@ const ArticleView: React.FC<ArticleViewProps> = ({
     const [likeLoading, setLikeLoading] = useState(false);
     const [isBookmarked, setIsBookmarked] = useState(false);
     const [bookmarkLoading, setBookmarkLoading] = useState(false);
+    const [bookmarkPickerOpen, setBookmarkPickerOpen] = useState(false);
+    const [bookmarkFolders, setBookmarkFolders] = useState<BookmarkFolder[]>([]);
+    const [bookmarkFoldersLoading, setBookmarkFoldersLoading] = useState(false);
+    const [bookmarkTarget, setBookmarkTarget] = useState(0);
+    const [bookmarkSaving, setBookmarkSaving] = useState(false);
     const [isReadLater, setIsReadLater] = useState(false);
     const [readLaterLoading, setReadLaterLoading] = useState(false);
     const [likesCount, setLikesCount] = useState(praises);
@@ -419,6 +427,41 @@ const ArticleView: React.FC<ArticleViewProps> = ({
         };
     }, [isAuthenticated, articleId]);
 
+    const openBookmarkPicker = async () => {
+        setBookmarkTarget(0);
+        setBookmarkPickerOpen(true);
+        setBookmarkFoldersLoading(true);
+        try {
+            const folders = await BookmarkService.getFolders();
+            setBookmarkFolders(folders);
+        } catch {
+            setBookmarkFolders([]);
+        } finally {
+            setBookmarkFoldersLoading(false);
+        }
+    };
+
+    const confirmBookmark = async () => {
+        if (!articleId || bookmarkSaving) {
+            return;
+        }
+        setBookmarkSaving(true);
+        try {
+            await BookmarkService.addBookmark(articleId, bookmarkTarget > 0 ? bookmarkTarget : undefined);
+            setIsBookmarked(true);
+            const targetName =
+                bookmarkTarget > 0
+                    ? (bookmarkFolders.find((folder) => folder.id === bookmarkTarget)?.name ?? "")
+                    : t("view.uncategorized");
+            message.success(t("toast.bookmarkSuccessTo", { name: targetName }));
+            setBookmarkPickerOpen(false);
+        } catch (err: any) {
+            message.error(err?.message || t("toast.actionFailed"));
+        } finally {
+            setBookmarkSaving(false);
+        }
+    };
+
     const handleBookmarkToggle = async () => {
         if (!isAuthenticated) {
             message.info(t("toast.signInFirst"));
@@ -428,17 +471,15 @@ const ArticleView: React.FC<ArticleViewProps> = ({
         if (!articleId) {
             return;
         }
+        if (!isBookmarked) {
+            await openBookmarkPicker();
+            return;
+        }
         setBookmarkLoading(true);
         try {
-            if (isBookmarked) {
-                await BookmarkService.removeBookmark(articleId);
-                setIsBookmarked(false);
-                message.success(t("toast.bookmarkRemoved"));
-            } else {
-                await BookmarkService.addBookmark(articleId);
-                setIsBookmarked(true);
-                message.success(t("toast.bookmarkSuccess"));
-            }
+            await BookmarkService.removeBookmark(articleId);
+            setIsBookmarked(false);
+            message.success(t("toast.bookmarkRemoved"));
         } catch (err: any) {
             message.error(err?.message || t("toast.actionFailed"));
         } finally {
@@ -1284,6 +1325,74 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                     </div>
                 )}
             </div>
+
+            <Modal
+                visible={bookmarkPickerOpen}
+                title={t("view.bookmarkPickerTitle")}
+                onClose={() => {
+                    if (!bookmarkSaving) {
+                        setBookmarkPickerOpen(false);
+                    }
+                }}
+                footer={
+                    <>
+                        <Button
+                            type="button"
+                            color="secondary"
+                            variant="ghost"
+                            onClick={() => setBookmarkPickerOpen(false)}
+                            disabled={bookmarkSaving}
+                        >
+                            {t("view.cancel")}
+                        </Button>
+                        <Button
+                            type="button"
+                            color="primary"
+                            onClick={() => void confirmBookmark()}
+                            loading={bookmarkSaving}
+                            disabled={bookmarkFoldersLoading}
+                        >
+                            {t("view.bookmarkConfirm")}
+                        </Button>
+                    </>
+                }
+            >
+                <div className={styles.bookmarkPicker}>
+                    <p className={styles.bookmarkPickerHint}>{t("view.bookmarkPickerHint")}</p>
+                    {bookmarkFoldersLoading ? (
+                        <div className={styles.bookmarkPickerEmpty}>{t("view.bookmarkFoldersLoading")}</div>
+                    ) : (
+                        <div className={styles.bookmarkFolderList} role="radiogroup">
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={bookmarkTarget === 0}
+                                className={`${styles.bookmarkFolder} ${bookmarkTarget === 0 ? styles.bookmarkFolderActive : ""}`}
+                                onClick={() => setBookmarkTarget(0)}
+                            >
+                                <Folder size={14} />
+                                <span className={styles.bookmarkFolderName}>{t("view.uncategorized")}</span>
+                            </button>
+                            {bookmarkFolders
+                                .filter((folder) => folder.id > 0)
+                                .map((folder) => (
+                                    <button
+                                        key={folder.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={bookmarkTarget === folder.id}
+                                        className={`${styles.bookmarkFolder} ${bookmarkTarget === folder.id ? styles.bookmarkFolderActive : ""}`}
+                                        onClick={() => setBookmarkTarget(folder.id)}
+                                    >
+                                        <Folder size={14} />
+                                        <span className={styles.bookmarkFolderName}>{folder.name}</span>
+                                        <span className={styles.bookmarkFolderCount}>{folder.articleCount}</span>
+                                    </button>
+                                ))}
+                        </div>
+                    )}
+                </div>
+            </Modal>
         </div>
     );
 };

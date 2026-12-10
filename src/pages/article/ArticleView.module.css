@@ -1154,3 +1154,74 @@
         border-radius: 8px;
     }
 }
+
+/* ---- 收藏到文件夹 ---- */
+
+.bookmarkPicker {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bookmarkPickerHint {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.bookmarkPickerEmpty {
+    padding: 12px 0;
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+.bookmarkFolderList {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 280px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.bookmarkFolder {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.bookmarkFolder:hover {
+    border-color: var(--border-secondary);
+    color: var(--text-primary);
+}
+
+.bookmarkFolderActive {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.bookmarkFolderName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bookmarkFolderCount {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}

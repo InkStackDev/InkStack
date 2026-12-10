@@ -14,6 +14,38 @@
 
 /* ---- 分段切换 ---- */
 
+.headRight {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.folderManage {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.folderManageBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.folderManageBtn:hover {
+    color: var(--primary);
+    background: var(--bg-hover);
+}
+
 .tabBar {
     display: inline-flex;
     flex-shrink: 0;
@@ -79,20 +111,42 @@
 }
 
 .folderPanelHead {
-    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 10px 12px 16px;
     border-bottom: 1px solid var(--border-light);
-    color: var(--text-tertiary);
-    font-size: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+}
+
+.folderAddBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.folderAddBtn:hover {
+    background: var(--bg-hover);
+    color: var(--primary);
 }
 
 .folderList {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 8px;
+    padding: 4px 0;
 }
 
 .folderLoading {
@@ -101,26 +155,80 @@
     padding: 16px 0;
 }
 
-.folderItem {
+.folderRow {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.18s ease;
+}
+
+.folderRow:last-child {
+    border-bottom: none;
+}
+
+.folderRow:hover {
+    background: var(--bg-hover);
+}
+
+.folderItem {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 10px 6px 10px 16px;
     border: none;
-    border-radius: 8px;
+    border-radius: 0;
     background: none;
     color: var(--text-secondary);
     font-size: 13px;
     text-align: left;
+    cursor: pointer;
+    transition: color 0.18s ease;
+}
+
+.folderItem:hover {
+    color: var(--text-primary);
+}
+
+.folderActions {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    width: 60px;
+    gap: 2px;
+    padding-right: 8px;
+    opacity: 0.35;
+    transition: opacity 0.18s ease;
+}
+
+.folderRow:hover .folderActions,
+.folderActions:focus-within {
+    opacity: 1;
+}
+
+.folderActionBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-tertiary);
+    font-size: 11px;
     cursor: pointer;
     transition:
         background 0.18s ease,
         color 0.18s ease;
 }
 
-.folderItem:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
+.folderActionBtn:hover {
+    background: var(--card-bg);
+    color: var(--primary);
 }
 
 .folderIcon {
@@ -129,14 +237,27 @@
     opacity: 0.8;
 }
 
-.folderActive {
-    background: var(--card-bg);
-    color: var(--primary);
-    font-weight: 500;
-    box-shadow: var(--shadow-sm);
+.folderRowActive {
+    background: var(--bg-hover);
 }
 
-.folderActive .folderIcon {
+.folderRowActive::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--primary);
+}
+
+.folderRowActive .folderItem {
+    color: var(--primary);
+    font-weight: 500;
+}
+
+.folderRowActive .folderIcon {
     opacity: 1;
 }
 
@@ -149,18 +270,13 @@
 
 .folderCount {
     min-width: 20px;
-    padding: 0 6px;
-    border-radius: 10px;
-    background: var(--bg-tertiary);
     color: var(--text-tertiary);
-    font-size: 11px;
-    font-weight: 400;
-    line-height: 18px;
-    text-align: center;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
-.folderActive .folderCount {
-    background: var(--primary-light);
+.folderRowActive .folderCount {
     color: var(--primary);
 }
 
@@ -170,6 +286,9 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
 }
 
 .row {
@@ -281,7 +400,7 @@
     flex-shrink: 0;
     gap: 6px;
     padding-top: 2px;
-    opacity: 0.55;
+    opacity: 0.75;
     transition: opacity 0.18s ease;
 }
 
@@ -371,18 +490,8 @@
         position: static;
     }
 
-    .folderList {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .folderItem {
-        flex: 1 1 auto;
-        justify-content: center;
-    }
-
-    .folderName {
-        flex: 0 1 auto;
+    .folderActions {
+        opacity: 1;
     }
 }
 
@@ -417,5 +526,342 @@
 
     .actionBtn span {
         display: none;
+    }
+}
+
+/* ---- 收藏夹表单 ---- */
+
+.folderForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.folderFormLabel {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.folderFormHint {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.moveForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.moveOptions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    padding: 2px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.moveOption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.moveOption:hover {
+    border-color: var(--border-secondary);
+    color: var(--text-primary);
+}
+
+.moveOptionActive {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.moveOptionIcon {
+    flex-shrink: 0;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.moveOptionName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moveOptionCount {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.moveArticle {
+    margin: 0 0 4px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* ---- 表格式列表（对齐「我的文章」Tab） ---- */
+
+.tableHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px 92px 120px 126px 88px;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-primary);
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.colCategory,
+.colTime {
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+.colData {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.colActions {
+    text-align: center;
+}
+
+.tableRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px 92px 120px 126px 88px;
+    align-items: start;
+    gap: 16px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border-secondary);
+    transition: background 0.18s ease;
+}
+
+.tableRow:last-child {
+    border-bottom: none;
+}
+
+.tableRow:hover {
+    background: var(--bg-hover);
+}
+
+.tableMain {
+    min-width: 0;
+}
+
+.tableCell {
+    color: var(--text-tertiary);
+    font-size: 13px;
+    padding-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tableActions {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding-top: 2px;
+}
+
+.tableHead > span:not(:first-child),
+.tableRow > div:not(.tableMain) {
+    text-align: center;
+}
+
+.tableActions .actionBtn {
+    padding: 5px 9px;
+}
+
+@media (max-width: 760px) {
+    .tableHead,
+    .tableRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .colCategory,
+    .colStatus,
+    .colData,
+    .colTime {
+        display: none;
+    }
+
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .folderSelect {
+        width: 100%;
+    }
+}
+
+/* ---- 工具栏 / 状态 / 分页 ---- */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.toolbarSearch {
+    flex: 1;
+    min-width: 0;
+}
+
+.folderFilter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.folderSelect {
+    width: 240px;
+}
+
+.folderToolBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.folderToolBtn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.statusBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.statusBadgeMuted {
+    opacity: 0.7;
+}
+
+.dataItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.iconAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--border-primary);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.iconAction:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.iconActionActive {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.paginationBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.paginationInfo {
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+.paginationControls {
+    display: flex;
+    gap: 8px;
+}
+
+@media (max-width: 760px) {
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .toolbarSearch {
+        width: 100%;
+    }
+
+    .folderFilter {
+        width: 100%;
+    }
+
+    .folderSelect {
+        flex: 1;
+        width: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    .headRight {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .folderManage {
+        margin-left: auto;
     }
 }

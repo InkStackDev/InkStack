@@ -89,6 +89,18 @@ const normalizeFolderName = (folder: FolderDto): string => {
     return name;
 };
 
+/**
+ * 收藏接口返回的标题/摘要来自文章 Markdown 原文，可能带有标题标记、
+ * 引用符号，或后端按字节截断产生的替换字符（U+FFFD），展示前统一清洗。
+ */
+const cleanText = (value: string): string =>
+    value
+        .replace(/\uFFFD+/g, "")
+        .replace(/^#{1,6}\s*/, "")
+        .replace(/\s+>\s+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
 const mapArticle = (dto: ArticleDto): BookmarkedArticle => {
     const author = typeof dto.author === "string" ? dto.author : (dto.author?.name ?? "");
     const tags = Array.isArray(dto.tags)
@@ -96,8 +108,8 @@ const mapArticle = (dto: ArticleDto): BookmarkedArticle => {
         : [];
     return {
         id: String(dto.article_id ?? dto.id ?? ""),
-        title: dto.title ?? "",
-        summary: dto.summary ?? "",
+        title: cleanText(dto.title ?? ""),
+        summary: cleanText(dto.summary ?? ""),
         author,
         category: dto.category ?? "",
         tags,
@@ -126,14 +138,16 @@ const mapPage = <TDto, TItem>(data: PageDto<TDto> | undefined, mapper: (dto: TDt
     };
 };
 
+const mapFolder = (folder: FolderDto | undefined): BookmarkFolder => ({
+    id: toNumber(folder?.id),
+    name: normalizeFolderName(folder ?? {}),
+    articleCount: toNumber(folder?.article_count),
+    isDefault: Boolean(folder?.is_default),
+});
+
 const normalizeFolderList = (data: FolderDto[] | { list?: FolderDto[] } | undefined): BookmarkFolder[] => {
     const list = Array.isArray(data) ? data : (data?.list ?? []);
-    return list.map((folder) => ({
-        id: toNumber(folder.id),
-        name: normalizeFolderName(folder),
-        articleCount: toNumber(folder.article_count),
-        isDefault: Boolean(folder.is_default),
-    }));
+    return list.map((folder) => mapFolder(folder));
 };
 
 export class BookmarkService {
@@ -143,8 +157,29 @@ export class BookmarkService {
         return normalizeFolderList(response.data);
     }
 
+    /** 创建收藏夹 */
+    static async createFolder(name: string): Promise<BookmarkFolder> {
+        const response = await http.post<FolderDto>("/users/me/bookmark-folders", { name });
+        return mapFolder(response.data);
+    }
+
+    /** 重命名收藏夹 */
+    static async renameFolder(folderId: number, name: string): Promise<BookmarkFolder> {
+        const response = await http.patch<FolderDto>(`/users/me/bookmark-folders/${folderId}`, { name });
+        return mapFolder(response.data);
+    }
+
+    /** 删除收藏夹；夹内收藏会移动到未归类（folder_id=0） */
+    static async deleteFolder(folderId: number): Promise<{ deleted: number; movedBookmarks: number }> {
+        const response = await http.delete<{ deleted?: number; moved_bookmarks?: number }>(`/users/me/bookmark-folders/${folderId}`);
+        return {
+            deleted: toNumber(response.data?.deleted),
+            movedBookmarks: toNumber(response.data?.moved_bookmarks),
+        };
+    }
+
     /** 收藏夹内文章（folderId 为 0 表示全部收藏） */
-    static async getBookmarks(folderId: number, page = 1, size = 50): Promise<PageResult<BookmarkedArticle>> {
+    static async getBookmarks(folderId: number, page = 1, size = 100): Promise<PageResult<BookmarkedArticle>> {
         const response = await http.get<PageDto<ArticleDto>>("/users/me/bookmarks", {
             params: { folder_id: folderId, page, size },
         });
@@ -157,6 +192,15 @@ export class BookmarkService {
             article_id: articleId,
             ...(folderId ? { folder_id: folderId } : {}),
         });
+    }
+
+    /** 把文章从一个收藏夹转移到另一个（0 表示未归类） */
+    static async moveBookmark(articleId: string | number, fromFolderId: number, toFolderId: number): Promise<number> {
+        const response = await http.patch<{ moved?: number }>(`/users/me/bookmarks/${articleId}`, {
+            from_folder_id: fromFolderId,
+            to_folder_id: toFolderId,
+        });
+        return toNumber(response.data?.moved);
     }
 
     /** 移除收藏；不传 folderId 时从所有收藏夹移除 */
