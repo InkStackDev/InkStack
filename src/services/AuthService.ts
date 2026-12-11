@@ -81,8 +81,8 @@ export interface UserInfo {
 }
 
 export interface UserAdminListParams {
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     role?: number;
     state?: number;
     days?: number;
@@ -90,6 +90,9 @@ export interface UserAdminListParams {
 
 export interface UserAdminListResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<{
         id: number | string;
         name: string;

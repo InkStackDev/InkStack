@@ -82,8 +82,8 @@ const MyArticlesTab: React.FC = () => {
                 const stateValue = getStatusValue(statusFilter);
                 const response = await ArticleService.listArticlesByUserIdPages({
                     user_id: user.id,
-                    page_from: currentPage,
-                    page_size: itemsPerPage,
+                    page: currentPage,
+                    size: itemsPerPage,
                     state: stateValue,
                 });
                 setTotalArticles(typeof response.total === "number" ? response.total : response.list.length);

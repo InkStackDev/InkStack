@@ -32,11 +32,11 @@ export interface CategoryStats {
 }
 
 /**
- * 管理端分类查询参数（传 page_num/page_size 时后端分页返回）
+ * 管理端分类查询参数（传 page/size 时后端分页返回）
  */
 export interface QueryCategoryParams {
-    page_num?: number;
-    page_size?: number;
+    page?: number;
+    size?: number;
     user_id?: string | number;
     status?: number;
     keyword?: string;
@@ -52,6 +52,9 @@ export interface CategoryInfo {
     name: any;
     color: string;
     total: number;
+    page?: number;
+    size?: number;
+    has_more?: boolean;
     list: CategoryItem[];
     stats?: CategoryStats;
 }
@@ -127,7 +130,7 @@ export class CategoryService {
 
     /**
      * 查询分类详情（管理端）
-     * 不传 page_num/page_size 时返回全部，供下拉选项等场景使用。
+     * 不传 page/size 时返回全部，供下拉选项等场景使用。
      */
     static async queryCategory(params?: QueryCategoryParams, config?: HttpRequestConfig): Promise<CategoryInfo> {
         const response = await http.get<CategoryInfo>("/admin/categories", {

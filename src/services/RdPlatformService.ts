@@ -348,7 +348,7 @@ export class RdPlatformService {
     static async getRequirements(filters: Partial<RequirementFilters> = {}): Promise<PaginatedResponse<Requirement>> {
         const q = toQuery({
             page: filters.page,
-            page_size: filters.pageSize,
+            size: filters.pageSize,
             org_id: orgIdParam(filters.organizationIds),
             search: filters.search,
             status: filters.status,
@@ -438,7 +438,7 @@ export class RdPlatformService {
     static async getBugs(filters: Partial<BugFilters> = {}): Promise<PaginatedResponse<Bug>> {
         const q = toQuery({
             page: filters.page,
-            page_size: filters.pageSize,
+            size: filters.pageSize,
             org_id: orgIdParam(filters.organizationIds),
             search: filters.search,
             status: filters.status,
@@ -534,7 +534,7 @@ export class RdPlatformService {
     static async getTasks(filters: Partial<TaskFilters> = {}): Promise<PaginatedResponse<Task>> {
         const q = toQuery({
             page: filters.page,
-            page_size: filters.pageSize,
+            size: filters.pageSize,
             org_id: orgIdParam(filters.organizationIds),
             search: filters.search,
             status: filters.status,
@@ -659,7 +659,7 @@ export class RdPlatformService {
         const q = toQuery({
             type: params.type,
             page: params.page,
-            page_size: params.pageSize,
+            size: params.pageSize,
             search: params.search,
             status: params.status,
             org_id: params.orgId,

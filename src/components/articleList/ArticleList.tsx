@@ -108,15 +108,15 @@ const ArticleList: React.FC<ArticleListProps> = ({
                             category_id: categoryId ? Number(categoryId) : undefined,
                             state: 2,
                             page: currentPage,
-                            page_size: itemsPerPage,
+                            size: itemsPerPage,
                         },
                         { signal: controller.signal },
                     );
                 } else {
                     res = await ArticleService.listArticlesByUserIdPages(
                         {
-                            page_from: currentPage,
-                            page_size: itemsPerPage,
+                            page: currentPage,
+                            size: itemsPerPage,
                             state: 2,
                         },
                         { signal: controller.signal },

@@ -208,6 +208,9 @@ export interface RdPrDistributionFilters {
 export interface PaginatedResponse<T> {
     data: T[];
     total: number;
+    page?: number;
+    size?: number;
+    hasMore?: boolean;
 }
 
 /** 需求筛选参数 */

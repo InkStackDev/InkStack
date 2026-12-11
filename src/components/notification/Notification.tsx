@@ -128,7 +128,7 @@ const Notification: React.FC = () => {
     const fetchNotifications = useCallback(async () => {
         setLoading(true);
         try {
-            const data = await NotificationService.getNotifications({ offset: 0, size: 50 });
+            const data = await NotificationService.getNotifications({ page: 1, size: 50 });
             setNotifications((prev) => {
                 const apiIds = new Set(data.list.map((n: NotificationItem) => n.id));
                 const wsOnlyItems = prev.filter((n) => !apiIds.has(n.id));

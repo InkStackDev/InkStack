@@ -94,6 +94,7 @@ const Profile: React.FC = () => {
     const [viewMode, setViewMode] = useState<"list" | "grid">("list");
     const [articleTotal, setArticleTotal] = useState(0);
     const [articlePage, setArticlePage] = useState(1);
+    const [hasMoreArticles, setHasMoreArticles] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [isFollowing, setIsFollowing] = useState(false);
     const [followLoading, setFollowLoading] = useState(false);
@@ -132,8 +133,8 @@ const Profile: React.FC = () => {
                     AuthService.getUserInfo(id).catch(() => null),
                     ArticleService.listArticlesByUserIdPages({
                         user_id: id,
-                        page_from: 1,
-                        page_size: PAGE_SIZE,
+                        page: 1,
+                        size: PAGE_SIZE,
                         state: 2,
                     }).catch(() => null),
                     LabelService.queryLabel({ user_id: id }).catch(() => []),
@@ -183,6 +184,7 @@ const Profile: React.FC = () => {
                     }));
                     setArticles(mappedArticles);
                     setArticleTotal(articlesResponse.total);
+                    setHasMoreArticles(articlesResponse.has_more ?? mappedArticles.length >= PAGE_SIZE);
                 }
 
                 if (Array.isArray(labelsData) && labelsData.length > 0) {
@@ -227,8 +229,8 @@ const Profile: React.FC = () => {
         try {
             const response = await ArticleService.listArticlesByUserIdPages({
                 user_id: id,
-                page_from: nextPage,
-                page_size: PAGE_SIZE,
+                page: nextPage,
+                size: PAGE_SIZE,
                 state: 2,
             });
             if (response?.list) {
@@ -251,6 +253,7 @@ const Profile: React.FC = () => {
                     categorys: item.categories || item.categorys || [],
                 }));
                 setArticles((prev) => [...prev, ...newArticles]);
+                setHasMoreArticles(response.has_more ?? newArticles.length >= PAGE_SIZE);
                 setArticlePage(nextPage);
             }
         } catch (err: any) {
@@ -482,7 +485,7 @@ const Profile: React.FC = () => {
                 </div>
             )}
 
-            {articles.length < articleTotal && (
+            {hasMoreArticles && (
                 <button className={styles.loadMoreButton} onClick={handleLoadMore} disabled={loadingMore}>
                     {loadingMore ? (
                         <>

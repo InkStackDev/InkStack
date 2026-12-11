@@ -53,8 +53,7 @@ const FollowingTab: React.FC = () => {
     const fetchList = useCallback(async () => {
         setLoading(true);
         try {
-            const offset = (currentPage - 1) * PAGE_SIZE;
-            const data = await FollowService.getFollowingList({ offset, size: PAGE_SIZE });
+            const data = await FollowService.getFollowingList({ page: currentPage, size: PAGE_SIZE });
             setList(data.list);
             setTotal(data.total);
         } catch {

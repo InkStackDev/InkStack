@@ -115,11 +115,10 @@ const OrganizationManagement: React.FC = () => {
             const collected: Organization[] = [];
             const seen = new Set<string>();
             let page = 1;
-            let serverTotal = 0;
             while (page <= 50) {
                 const res = await OrganizationService.getAdminOrganizations({
-                    page_num: page,
-                    page_size: FETCH_PAGE_SIZE,
+                    page,
+                    size: FETCH_PAGE_SIZE,
                     status,
                 });
                 if (requestId !== requestIdRef.current) {
@@ -130,9 +129,6 @@ const OrganizationManagement: React.FC = () => {
                     break;
                 }
                 const sizeBeforeBatch = collected.length;
-                if (typeof res.total === "number") {
-                    serverTotal = res.total;
-                }
                 for (const item of batch) {
                     const orgId = String(item.id);
                     if (seen.has(orgId)) {
@@ -151,10 +147,10 @@ const OrganizationManagement: React.FC = () => {
                         memberCount: typeof item.count === "number" ? item.count : 0,
                     });
                 }
-                if (collected.length >= serverTotal) {
+                if (!(res.has_more ?? batch.length >= FETCH_PAGE_SIZE)) {
                     break;
                 }
-                // 服务端忽略 page_num 时（返回重复数据）避免无意义地翻满 50 页
+                // 服务端忽略 page（返回重复数据）时避免无意义地翻满 50 页
                 if (collected.length === sizeBeforeBatch) {
                     break;
                 }
@@ -178,8 +174,8 @@ const OrganizationManagement: React.FC = () => {
         setAppliesLoading(true);
         try {
             const res = await OrganizationService.getApplyList({
-                page_num: appliesPage,
-                page_size: appliesPageSize,
+                page: appliesPage,
+                size: appliesPageSize,
                 status: appliesStatusFilter,
             });
             setApplies(res.list || []);

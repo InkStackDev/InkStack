@@ -10,14 +10,14 @@ import type {
 
 export class CommentService {
     /** 获取文章评论列表 */
-    static async getList(params: { article_id: number | string; offset?: number; size?: number }): Promise<CommentListResponse> {
+    static async getList(params: { article_id: number | string; page?: number; size?: number }): Promise<CommentListResponse> {
         const { article_id, ...rest } = params;
         const response = await http.get<CommentListResponse>(`/articles/${article_id}/comments`, { params: rest });
         return response.data;
     }
 
     /** 获取评论的回复列表 */
-    static async getReplies(params: { comment_id: number | string; offset?: number; size?: number }): Promise<CommentListResponse> {
+    static async getReplies(params: { comment_id: number | string; page?: number; size?: number }): Promise<CommentListResponse> {
         const { comment_id, ...rest } = params;
         const response = await http.get<CommentListResponse>(`/comments/${comment_id}/replies`, { params: rest });
         return response.data;
@@ -59,8 +59,8 @@ export class CommentService {
 
     /** 管理端评论列表 */
     static async getAdminList(params: {
-        page_num: number;
-        page_size: number;
+        page: number;
+        size: number;
         status?: string;
         keyword?: string;
         article_id?: string;

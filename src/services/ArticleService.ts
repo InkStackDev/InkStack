@@ -5,8 +5,8 @@ import http, { type HttpRequestConfig } from "../infra/Http.ts";
  */
 export interface ListArticlesParams {
     user_id?: string | number;
-    page_from: number;
-    page_size?: number;
+    page: number;
+    size?: number;
     state?: number;
 }
 
@@ -15,6 +15,9 @@ export interface ListArticlesParams {
  */
 export interface ListArticlesResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<{
         id: string | number;
         title: string;
@@ -33,8 +36,8 @@ export interface ListArticlesResponse {
 }
 
 export interface ListAdminArticlesParams {
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     state?: number;
     category_id?: string | number;
     role?: number;
@@ -47,6 +50,9 @@ export interface ListAdminArticlesParams {
  */
 export interface ListAdminArticlesResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<{
         update_time: number;
         id: string | number;
@@ -236,9 +242,9 @@ export class ArticleService {
      * 分页获取文章列表
      */
     static async listArticlesByUserIdPages(params: ListArticlesParams, config?: HttpRequestConfig): Promise<ListArticlesResponse> {
-        let url = `/articles?page_from=${params.page_from}`;
-        if (params.page_size) {
-            url += `&page_size=${params.page_size}`;
+        let url = `/articles?page=${params.page}`;
+        if (params.size) {
+            url += `&size=${params.size}`;
         }
         if (params.state !== undefined) {
             url += `&state=${params.state}`;
@@ -262,14 +268,10 @@ export class ArticleService {
     /**
      * 按标签分页获取文章列表
      */
-    static async listByLabel(params: {
-        label_id: string | number;
-        page_from: number;
-        page_size?: number;
-    }): Promise<ListArticlesResponse> {
-        let url = `/labels/${params.label_id}/articles?page_from=${params.page_from}`;
-        if (params.page_size) {
-            url += `&page_size=${params.page_size}`;
+    static async listByLabel(params: { label_id: string | number; page: number; size?: number }): Promise<ListArticlesResponse> {
+        let url = `/labels/${params.label_id}/articles?page=${params.page}`;
+        if (params.size) {
+            url += `&size=${params.size}`;
         }
 
         const response = await http.get<ListArticlesResponse>(url);
@@ -279,14 +281,10 @@ export class ArticleService {
     /**
      * 按分类分页获取文章列表
      */
-    static async listByCategory(params: {
-        category_id: string | number;
-        page_from: number;
-        page_size?: number;
-    }): Promise<ListArticlesResponse> {
-        let url = `/categories/${params.category_id}/articles?page_from=${params.page_from}`;
-        if (params.page_size) {
-            url += `&page_size=${params.page_size}`;
+    static async listByCategory(params: { category_id: string | number; page: number; size?: number }): Promise<ListArticlesResponse> {
+        let url = `/categories/${params.category_id}/articles?page=${params.page}`;
+        if (params.size) {
+            url += `&size=${params.size}`;
         }
 
         const response = await http.get<ListArticlesResponse>(url);
@@ -306,7 +304,7 @@ export class ArticleService {
             user_id?: number;
             year_month?: string;
             page?: number;
-            page_size?: number;
+            size?: number;
         },
         config?: HttpRequestConfig,
     ): Promise<ListArticlesResponse> {
@@ -335,8 +333,8 @@ export class ArticleService {
         if (params.page) {
             q.push(`page=${params.page}`);
         }
-        if (params.page_size) {
-            q.push(`page_size=${params.page_size}`);
+        if (params.size) {
+            q.push(`size=${params.size}`);
         }
         const url = `/articles/search${q.length > 0 ? "?" + q.join("&") : ""}`;
         const response = await http.get<ListArticlesResponse>(url, config);
@@ -344,8 +342,7 @@ export class ArticleService {
     }
 
     static async listAdminArticlesByPages(params: ListAdminArticlesParams): Promise<ListAdminArticlesResponse> {
-        let url = `/admin/articles?page_num=${params.page_num}`;
-        url += `&page_size=${params.page_size}`;
+        let url = `/admin/articles?page=${params.page}&size=${params.size}`;
         if (params.state !== undefined) {
             url += `&state=${params.state}`;
         }

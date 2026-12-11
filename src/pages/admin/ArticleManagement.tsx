@@ -227,8 +227,8 @@ const ArticleManagement: React.FC = () => {
                 else if (queryFilters.dateRange === "90days") days = 90;
 
                 const res: ListAdminArticlesResponse = await ArticleService.listAdminArticlesByPages({
-                    page_num: currentPage,
-                    page_size: articlesPerPage,
+                    page: currentPage,
+                    size: articlesPerPage,
                     state: stateValue || 0, // 获取所有状态的文章
                     keyword: queryFilters.search,
                     category_id: queryFilters.category,

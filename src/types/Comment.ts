@@ -15,6 +15,9 @@ export interface ArticleComment {
 /** 评论列表响应 */
 export interface CommentListResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: ArticleComment[];
 }
 
@@ -67,6 +70,9 @@ export interface AdminComment {
 /** 管理端评论列表响应 */
 export interface AdminCommentListResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: AdminComment[];
 }
 

@@ -27,4 +27,7 @@ export interface PraiseToggleResponse {
 export interface PraiseListResponse {
     list: (PraiseItem | PraiseArticleItem)[];
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
 }

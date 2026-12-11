@@ -18,10 +18,10 @@ export class MessageService {
      */
     static async getMessages(
         conversationId: number | string,
-        params?: { offset?: number; size?: number },
+        params?: { page?: number; size?: number },
     ): Promise<MessageListResponse> {
         const response = await http.get<MessageListResponse>(`/conversations/${conversationId}/messages`, {
-            params: { offset: params?.offset ?? 0, size: params?.size ?? 50 },
+            params: { page: params?.page ?? 1, size: params?.size ?? 50 },
         });
         return response.data;
     }

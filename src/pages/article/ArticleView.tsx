@@ -205,6 +205,7 @@ const ArticleView: React.FC<ArticleViewProps> = ({
     const [authorLikesCount, setAuthorLikesCount] = useState(authorStats?.likes ?? 0);
     const [commentsList, setCommentsList] = useState<ArticleComment[]>([]);
     const [commentsTotal, setCommentsTotal] = useState(0);
+    const [commentsPage, setCommentsPage] = useState(1);
     const [commentsLoading, setCommentsLoading] = useState(false);
     const [commentsError, setCommentsError] = useState(false);
     const [commentsLoadingMore, setCommentsLoadingMore] = useState(false);
@@ -294,12 +295,13 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                 setCommentsError(false);
             }
             try {
-                const data = await CommentService.getList({ article_id: articleId, offset: 0, size: COMMENT_PAGE_SIZE });
+                const data = await CommentService.getList({ article_id: articleId, page: 1, size: COMMENT_PAGE_SIZE });
                 if (requestId !== commentRequestRef.current || !mountedRef.current) {
                     return;
                 }
                 setCommentsList(data.list);
                 setCommentsTotal(data.total);
+                setCommentsPage(1);
                 setCommentsError(false);
                 setCommentsLoadMoreError(false);
                 setLikedCommentIds((prev) => {
@@ -357,7 +359,7 @@ const ArticleView: React.FC<ArticleViewProps> = ({
         return () => clearInterval(timer);
     }, [articleId, loadComments]);
 
-    // 加载更多评论：以当前已加载数量作为 offset 追加，并按 id 去重
+    // 加载更多评论：按页码追加，并按 id 去重
     const handleLoadMoreComments = useCallback(async () => {
         if (!articleId || commentsLoadingMoreRef.current) {
             return;
@@ -366,15 +368,16 @@ const ArticleView: React.FC<ArticleViewProps> = ({
         setCommentsLoadingMore(true);
         setCommentsLoadMoreError(false);
         const requestId = ++commentMoreRequestRef.current;
-        const offset = commentsList.length;
+        const nextPage = commentsPage + 1;
         try {
-            const data = await CommentService.getList({ article_id: articleId, offset, size: COMMENT_PAGE_SIZE });
+            const data = await CommentService.getList({ article_id: articleId, page: nextPage, size: COMMENT_PAGE_SIZE });
             if (requestId !== commentMoreRequestRef.current || !mountedRef.current) {
                 return;
             }
             hasLoadedMoreRef.current = true;
             setCommentsList((prev) => mergeComments(prev, data.list));
             setCommentsTotal(data.total);
+            setCommentsPage(nextPage);
             setCommentsLoadMoreError(false);
             setLikedCommentIds((prev) => {
                 const liked = collectLikedIds(data.list);

@@ -31,11 +31,7 @@ export class FollowService {
      * 获取关注列表
      * @param userId 不传则查当前用户
      */
-    static async getFollowingList(params?: {
-        user_id?: number | string;
-        offset?: number;
-        size?: number;
-    }): Promise<FollowListResponse> {
+    static async getFollowingList(params?: { user_id?: number | string; page?: number; size?: number }): Promise<FollowListResponse> {
         const response = await http.get<FollowListResponse>(
             params?.user_id ? `/users/${params.user_id}/following` : "/users/me/following",
             { params },
@@ -47,7 +43,7 @@ export class FollowService {
      * 获取粉丝列表
      * @param userId 不传则查当前用户
      */
-    static async getFollowerList(params?: { user_id?: number | string; offset?: number; size?: number }): Promise<FollowListResponse> {
+    static async getFollowerList(params?: { user_id?: number | string; page?: number; size?: number }): Promise<FollowListResponse> {
         const response = await http.get<FollowListResponse>(
             params?.user_id ? `/users/${params.user_id}/followers` : "/users/me/followers",
             { params },
@@ -60,13 +56,13 @@ export class FollowService {
      */
     static async getMutualFollowingList(params?: {
         keyword?: string;
-        offset?: number;
+        page?: number;
         size?: number;
     }): Promise<MutualFollowListResponse> {
         const response = await http.get<MutualFollowListResponse>("/users/me/mutual-following", {
             params: {
                 keyword: params?.keyword ?? "",
-                offset: params?.offset ?? 0,
+                page: params?.page ?? 1,
                 size: params?.size ?? 20,
             },
         });

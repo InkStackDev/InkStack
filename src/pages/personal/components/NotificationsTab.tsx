@@ -207,9 +207,8 @@ const NotificationsTab: React.FC = () => {
         try {
             const enabledTypes = getEnabledTypes();
             const allTypesCount = Object.keys(getSettings()).length;
-            const offset = (currentPage - 1) * PAGE_SIZE;
             const data = await NotificationService.getNotifications({
-                offset,
+                page: currentPage,
                 size: PAGE_SIZE,
                 type: typeFilter !== "all" ? typeFilter : undefined,
             });

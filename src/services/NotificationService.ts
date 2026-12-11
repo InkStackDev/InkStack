@@ -5,10 +5,10 @@ export class NotificationService {
     /**
      * 获取通知列表
      */
-    static async getNotifications(params?: { offset?: number; size?: number; type?: string }): Promise<NotificationListResponse> {
+    static async getNotifications(params?: { page?: number; size?: number; type?: string }): Promise<NotificationListResponse> {
         const response = await http.get<NotificationListResponse>("/notifications", {
             params: {
-                offset: params?.offset ?? 0,
+                page: params?.page ?? 1,
                 size: params?.size ?? 20,
                 ...(params?.type && params.type !== "all" ? { type: params.type } : {}),
             },

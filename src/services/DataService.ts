@@ -47,6 +47,9 @@ interface ExportRecordResponse {
 interface PaginatedResponse<T> {
     list: T[];
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
 }
 
 /* ═══════════════════════════════════════════
@@ -160,11 +163,11 @@ export class DataService {
         type?: string;
         status?: string;
         page?: number;
-        pageSize?: number;
+        size?: number;
     }): Promise<{ list: BackupRecord[]; total: number }> {
-        const { pageSize, ...rest } = params || {};
+        const { size, ...rest } = params || {};
         const res = await http.get<PaginatedResponse<BackupRecordResponse>>("/admin/backups", {
-            params: { ...rest, page_size: pageSize },
+            params: { ...rest, size },
             cacheTtl: 15_000,
         });
         console.log("getBackups response:", res); // Debug log
@@ -191,11 +194,11 @@ export class DataService {
         type?: string;
         status?: string;
         page?: number;
-        pageSize?: number;
+        size?: number;
     }): Promise<{ list: ExportRecord[]; total: number }> {
-        const { pageSize, ...rest } = params || {};
+        const { size, ...rest } = params || {};
         const res = await http.get<PaginatedResponse<ExportRecordResponse>>("/admin/exports", {
-            params: { ...rest, page_size: pageSize },
+            params: { ...rest, size },
             cacheTtl: 15_000,
         });
         return {
