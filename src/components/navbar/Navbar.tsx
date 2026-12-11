@@ -143,7 +143,7 @@ const Navbar: React.FC = () => {
     const getNavLinks = () => {
         const links = [
             ...navLinks,
-            { label: t("products"), icon: <FaCube />, path: "/products" },
+            ...(import.meta.env.DEV ? [{ label: t("products"), icon: <FaCube />, path: "/products" }] : []),
             { label: t("help"), icon: <FaQuestionCircle />, path: "/help" },
         ];
         return links;
