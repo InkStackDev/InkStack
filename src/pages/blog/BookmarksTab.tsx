@@ -1,174 +1,236 @@
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FaFolder, FaBookmark, FaRegClock, FaRegEye, FaRegUser, FaTrash, FaCheck, FaRegBookmark } from "react-icons/fa";
-import styles from "./BlogPage.module.css";
-import bmStyles from "./Bookmarks.module.css";
 import message from "@/components/message/Message";
-import { getMockArticles, type BlogArticle } from "./MockBlog";
-
-type FolderNameKey = "folders.all" | "folders.fe" | "folders.sec";
-
-interface Folder {
-    id: string;
-    name: FolderNameKey;
-    articleIds: string[];
-}
-
-const MOCK_FOLDERS: Folder[] = [
-    { id: "all", name: "folders.all", articleIds: ["1", "2", "4", "5"] },
-    { id: "fe", name: "folders.fe", articleIds: ["1", "4"] },
-    { id: "sec", name: "folders.sec", articleIds: ["2", "7"] },
-];
-
-interface ReadLater extends BlogArticle {
-    addedAt: string;
-    read: boolean;
-}
-
-type Tab = "collections" | "readlater";
+import { confirm } from "@/components/confirm/Confirm";
+import BookmarksView, { type BookmarksTabKey } from "./BookmarksView";
+import { BookmarkService, type BookmarkedArticle, type BookmarkFolder, type ReadLaterArticle } from "@/services/BookmarkService";
 
 const BookmarksTab: React.FC = () => {
-    const { t, i18n } = useTranslation("blog");
-    const [tab, setTab] = useState<Tab>("collections");
-    const [activeFolder, setActiveFolder] = useState("all");
-    const [folders, setFolders] = useState<Folder[]>(MOCK_FOLDERS);
-    const [readLater, setReadLater] = useState<ReadLater[]>(() => {
-        const mock = getMockArticles();
-        return [
-            { ...mock[2], addedAt: "2026-07-11", read: false },
-            { ...mock[5], addedAt: "2026-07-09", read: false },
-            { ...mock[7], addedAt: "2026-07-05", read: true },
-        ];
-    });
+    const { t } = useTranslation("blog");
+    const [tab, setTab] = useState<BookmarksTabKey>("collections");
+    const [activeFolder, setActiveFolder] = useState(0);
+    const [folders, setFolders] = useState<BookmarkFolder[]>([]);
+    const [articles, setArticles] = useState<BookmarkedArticle[]>([]);
+    const [readLater, setReadLater] = useState<ReadLaterArticle[]>([]);
+    const [foldersLoading, setFoldersLoading] = useState(true);
+    const [articlesLoading, setArticlesLoading] = useState(true);
+    const [readLaterLoading, setReadLaterLoading] = useState(true);
+    const [refreshKey, setRefreshKey] = useState(0);
 
-    const folderArticles = useMemo(() => {
-        const f = folders.find((x) => x.id === activeFolder);
-        if (!f) {
-            return [];
+    const getFolderLabel = useCallback(
+        (folder: BookmarkFolder) => {
+            if (!folder.name) {
+                return t("folders.all");
+            }
+            return folder.name;
+        },
+        [t],
+    );
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const list = await BookmarkService.getFolders();
+                if (!cancelled) {
+                    setFolders(list);
+                }
+            } catch {
+                // 错误提示由 Http 拦截器统一处理
+            } finally {
+                if (!cancelled) {
+                    setFoldersLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [refreshKey]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            setArticlesLoading(true);
+            try {
+                const result = await BookmarkService.getBookmarks(activeFolder);
+                if (!cancelled) {
+                    setArticles(result.list);
+                }
+            } catch {
+                if (!cancelled) {
+                    setArticles([]);
+                }
+            } finally {
+                if (!cancelled) {
+                    setArticlesLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [activeFolder, refreshKey]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const result = await BookmarkService.getReadLater();
+                if (!cancelled) {
+                    setReadLater(result.list);
+                }
+            } catch {
+                if (!cancelled) {
+                    setReadLater([]);
+                }
+            } finally {
+                if (!cancelled) {
+                    setReadLaterLoading(false);
+                }
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [refreshKey]);
+
+    const createFolder = async (name: string): Promise<boolean> => {
+        try {
+            const folder = await BookmarkService.createFolder(name);
+            message.success(t("message.folderCreated"));
+            setRefreshKey((key) => key + 1);
+            setActiveFolder(folder.id);
+            return true;
+        } catch {
+            return false;
         }
-        return getMockArticles().filter((a) => f.articleIds.includes(a.id));
-    }, [folders, activeFolder, i18n.language]);
-
-    const removeFromFolder = (articleId: string) => {
-        setFolders((prev) => prev.map((f) => ({ ...f, articleIds: f.articleIds.filter((id) => id !== articleId) })));
-        message.success(t("message.removedFromFolder"));
     };
 
-    const toggleRead = (id: string) => {
-        setReadLater((prev) => prev.map((r) => (r.id === id ? { ...r, read: !r.read } : r)));
+    const renameFolder = async (folderId: number, name: string): Promise<boolean> => {
+        try {
+            await BookmarkService.renameFolder(folderId, name);
+            message.success(t("message.folderRenamed"));
+            setRefreshKey((key) => key + 1);
+            return true;
+        } catch {
+            return false;
+        }
     };
 
-    const removeReadLater = (id: string) => {
-        setReadLater((prev) => prev.filter((r) => r.id !== id));
-        message.success(t("message.removed"));
+    const deleteFolder = async (folder: BookmarkFolder) => {
+        const ok = await confirm({
+            title: t("folderDeleteTitle"),
+            content: t("folderDeleteContent", { name: folder.name, count: folder.articleCount }),
+            confirmText: t("deleteFolder"),
+            cancelText: t("cancel"),
+        });
+        if (!ok) {
+            return;
+        }
+        try {
+            const result = await BookmarkService.deleteFolder(folder.id);
+            message.success(t("message.folderDeleted", { count: result.movedBookmarks }));
+            if (activeFolder === folder.id) {
+                setActiveFolder(0);
+            }
+            setRefreshKey((key) => key + 1);
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
+        }
+    };
+
+    const moveBookmark = async (articleId: string, fromFolderId: number, toFolderId: number): Promise<boolean> => {
+        if (fromFolderId <= 0) {
+            return false;
+        }
+        try {
+            await BookmarkService.moveBookmark(articleId, fromFolderId, toFolderId);
+            const target = folders.find((folder) => folder.id === toFolderId);
+            message.success(
+                t("message.moved", {
+                    name: toFolderId === 0 ? t("folders.uncategorized") : (target?.name ?? ""),
+                }),
+            );
+            setRefreshKey((key) => key + 1);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const removeFromFolder = async (articleId: string, title: string) => {
+        const ok = await confirm({
+            title: activeFolder > 0 ? t("bookmarkRemoveTitle") : t("bookmarkDeleteTitle"),
+            content: activeFolder > 0 ? t("bookmarkRemoveContent", { title }) : t("bookmarkDeleteContent", { title }),
+            confirmText: t("remove"),
+            cancelText: t("cancel"),
+        });
+        if (!ok) {
+            return;
+        }
+        try {
+            await BookmarkService.removeBookmark(articleId, activeFolder > 0 ? activeFolder : undefined);
+            message.success(t("message.removedFromFolder"));
+            setRefreshKey((key) => key + 1);
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
+        }
+    };
+
+    const toggleRead = async (article: ReadLaterArticle) => {
+        const nextRead = !article.isRead;
+        setReadLater((prev) => prev.map((item) => (item.id === article.id ? { ...item, isRead: nextRead } : item)));
+        try {
+            await BookmarkService.setReadLaterRead(article.id, nextRead);
+        } catch {
+            setReadLater((prev) => prev.map((item) => (item.id === article.id ? { ...item, isRead: article.isRead } : item)));
+        }
+    };
+
+    const removeReadLater = async (articleId: string, title: string) => {
+        const ok = await confirm({
+            title: t("readLaterRemoveTitle"),
+            content: t("readLaterRemoveContent", { title }),
+            confirmText: t("remove"),
+            cancelText: t("cancel"),
+        });
+        if (!ok) {
+            return;
+        }
+        try {
+            await BookmarkService.removeReadLater(articleId);
+            setReadLater((prev) => prev.filter((item) => item.id !== articleId));
+            message.success(t("message.removed"));
+        } catch {
+            // 错误提示由 Http 拦截器统一处理
+        }
     };
 
     return (
-        <div className={styles.tabWrap}>
-            <div className={styles.tabs}>
-                <button
-                    className={`${styles.tab} ${tab === "collections" ? styles.tabActive : ""}`}
-                    onClick={() => setTab("collections")}
-                >
-                    <FaFolder style={{ marginRight: 6 }} /> {t("bookmarksTab")}
-                </button>
-                <button className={`${styles.tab} ${tab === "readlater" ? styles.tabActive : ""}`} onClick={() => setTab("readlater")}>
-                    <FaBookmark style={{ marginRight: 6 }} /> {t("readLaterTab")}
-                    <span className={styles.tabCount}>{readLater.filter((r) => !r.read).length}</span>
-                </button>
-            </div>
-
-            {tab === "collections" && (
-                <div className={bmStyles.layout}>
-                    <aside className={bmStyles.folderList}>
-                        {folders.map((f) => (
-                            <button
-                                key={f.id}
-                                className={`${bmStyles.folderItem} ${activeFolder === f.id ? bmStyles.folderActive : ""}`}
-                                onClick={() => setActiveFolder(f.id)}
-                            >
-                                <FaFolder />
-                                <span className={bmStyles.folderName}>{t(f.name)}</span>
-                                <span className={bmStyles.folderCount}>{f.articleIds.length}</span>
-                            </button>
-                        ))}
-                    </aside>
-                    <div className={styles.articleList}>
-                        {folderArticles.map((a) => (
-                            <div key={a.id} className={bmStyles.row}>
-                                <div className={bmStyles.rowMain}>
-                                    <h3 className={styles.articleTitle}>{a.title}</h3>
-                                    <p className={styles.articleSummary}>{a.summary}</p>
-                                    <div className={styles.articleMeta}>
-                                        <span className={styles.metaItem}>
-                                            <FaRegUser /> {a.author}
-                                        </span>
-                                        <span className={styles.metaItem}>{a.date}</span>
-                                        <span className={styles.metaItem}>
-                                            <FaRegEye /> {a.views}
-                                        </span>
-                                    </div>
-                                </div>
-                                <button
-                                    className={bmStyles.iconBtn}
-                                    title={t("removeFromFolder")}
-                                    onClick={() => removeFromFolder(a.id)}
-                                >
-                                    <FaTrash />
-                                </button>
-                            </div>
-                        ))}
-                        {folderArticles.length === 0 && (
-                            <div className={styles.empty}>
-                                <div className={styles.emptyIcon}>
-                                    <FaRegBookmark />
-                                </div>
-                                {t("emptyFolder")}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {tab === "readlater" && (
-                <div className={styles.articleList}>
-                    {readLater.map((r) => (
-                        <div key={r.id} className={`${bmStyles.row} ${r.read ? bmStyles.rowRead : ""}`}>
-                            <div className={bmStyles.rowMain}>
-                                <h3 className={styles.articleTitle}>{r.title}</h3>
-                                <p className={styles.articleSummary}>{r.summary}</p>
-                                <div className={styles.articleMeta}>
-                                    <span className={styles.metaItem}>
-                                        <FaRegClock /> {t("addedAt", { date: r.addedAt })}
-                                    </span>
-                                    {r.read && <span className={bmStyles.readTag}>{t("read")}</span>}
-                                </div>
-                            </div>
-                            <div className={bmStyles.rowActions}>
-                                <button
-                                    className={`${bmStyles.iconBtn} ${r.read ? bmStyles.iconActive : ""}`}
-                                    title={r.read ? t("markUnread") : t("markRead")}
-                                    onClick={() => toggleRead(r.id)}
-                                >
-                                    <FaCheck />
-                                </button>
-                                <button className={bmStyles.iconBtn} title={t("remove")} onClick={() => removeReadLater(r.id)}>
-                                    <FaTrash />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
-                    {readLater.length === 0 && (
-                        <div className={styles.empty}>
-                            <div className={styles.emptyIcon}>
-                                <FaBookmark />
-                            </div>
-                            {t("emptyReadLater")}
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+        <BookmarksView
+            tab={tab}
+            onTabChange={setTab}
+            folders={folders}
+            foldersLoading={foldersLoading}
+            activeFolder={activeFolder}
+            onFolderChange={setActiveFolder}
+            articles={articles}
+            articlesLoading={articlesLoading}
+            readLater={readLater}
+            readLaterLoading={readLaterLoading}
+            getFolderLabel={getFolderLabel}
+            onRemoveBookmark={(articleId, title) => void removeFromFolder(articleId, title)}
+            onMoveBookmark={moveBookmark}
+            onToggleRead={(article) => void toggleRead(article)}
+            onRemoveReadLater={(articleId, title) => void removeReadLater(articleId, title)}
+            onCreateFolder={createFolder}
+            onRenameFolder={renameFolder}
+            onDeleteFolder={(folder) => void deleteFolder(folder)}
+        />
     );
 };
 

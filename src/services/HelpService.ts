@@ -22,13 +22,16 @@ export interface FeedbackItem {
 
 export interface FeedbackListParams {
     page?: number;
-    page_size?: number;
+    size?: number;
     type?: string;
 }
 
 export interface FeedbackListResponse {
     list: FeedbackItem[];
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
 }
 
 export class HelpService {

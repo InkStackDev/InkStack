@@ -14,7 +14,9 @@ export interface FollowUser {
 export interface FollowListResponse {
     list: FollowUser[];
     total: number;
-    offset: number;
+    page: number;
+    size: number;
+    has_more: boolean;
 }
 
 /** 互相关注用户（发起会话搜索用） */
@@ -29,6 +31,7 @@ export interface MutualFollowUser {
 export interface MutualFollowListResponse {
     list: MutualFollowUser[];
     total: number;
-    offset: number;
+    page: number;
     size: number;
+    has_more: boolean;
 }

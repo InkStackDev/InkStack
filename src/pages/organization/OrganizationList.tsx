@@ -145,7 +145,7 @@ const OrganizationList: React.FC = () => {
         }
 
         let cancelled = false;
-        OrganizationService.getMyApplies({ page_num: 1, page_size: APPLY_PAGE_SIZE })
+        OrganizationService.getMyApplies({ page: 1, size: APPLY_PAGE_SIZE })
             .then((res) => {
                 if (!cancelled) {
                     setPendingApply((res.list ?? []).find((item) => item.status === 0) ?? null);

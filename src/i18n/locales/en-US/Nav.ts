@@ -3,6 +3,8 @@ const nav = {
     goHome: "Back to Home",
     organizations: "Organizations",
     organizationsShort: "Orgs",
+    bookmarks: "My Bookmarks",
+    products: "Products",
     help: "Help",
     navMenu: "Menu",
     openMenu: "Open menu",

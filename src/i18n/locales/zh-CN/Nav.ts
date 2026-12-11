@@ -3,6 +3,8 @@ const nav = {
     goHome: "回到首页",
     organizations: "组织",
     organizationsShort: "组织",
+    bookmarks: "我的收藏",
+    products: "产品",
     help: "帮助",
     navMenu: "导航菜单",
     openMenu: "打开菜单",

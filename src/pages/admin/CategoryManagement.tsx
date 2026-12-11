@@ -201,8 +201,18 @@ const CategoryManagement: React.FC = () => {
     useEffect(() => {
         const fetchUsers = async () => {
             try {
-                const res = await AuthService.listUsersAdmin({ page_num: 1, page_size: 1000 });
-                const options = (res.list || []).map((item) => ({
+                const collected: Array<{ id: number | string; name: string; email: string }> = [];
+                let page = 1;
+                while (page <= 20) {
+                    const res = await AuthService.listUsersAdmin({ page, size: 100 });
+                    const list = res.list || [];
+                    collected.push(...list);
+                    if (!res.has_more || list.length === 0) {
+                        break;
+                    }
+                    page += 1;
+                }
+                const options = collected.map((item) => ({
                     id: String(item.id),
                     name: item.name || item.email,
                     color: "#17a2b8",
@@ -219,8 +229,8 @@ const CategoryManagement: React.FC = () => {
         setLoading(true);
         try {
             const response = await CategoryService.queryCategory({
-                page_num: currentPage,
-                page_size: pageSize,
+                page: currentPage,
+                size: pageSize,
                 user_id: filters.userId || undefined,
                 status: filters.status === "" ? -1 : filters.status === "active" ? 1 : 0,
                 keyword: debouncedSearch || undefined,

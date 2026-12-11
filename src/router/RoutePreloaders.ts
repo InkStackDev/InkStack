@@ -10,7 +10,6 @@ const PAGE_PRELOADERS: Array<[prefix: string, load: () => Promise<unknown>]> = [
     ["/article", () => import("../pages/article/ArticleViewPage")],
     ["/organizations/list", () => import("../pages/organization/OrganizationList")],
     ["/organization/detail", () => import("../pages/organization/OrganizationDetail")],
-    ["/products", () => import("../pages/product/ProductList")],
     ["/help", () => import("../pages/user/HelpCenter")],
     ["/profile", () => import("../pages/profile/ProfilePage")],
     ["/assignment/submit", () => import("../pages/assignment/AssignmentSubmit")],
@@ -38,6 +37,10 @@ const PAGE_PRELOADERS: Array<[prefix: string, load: () => Promise<unknown>]> = [
     ["/rd/my-tickets", () => import("../pages/rd-platform/MyTickets")],
     ["/rd", () => import("../pages/rd-platform/Dashboard")],
 ];
+
+if (import.meta.env.DEV) {
+    PAGE_PRELOADERS.push(["/products", () => import("../pages/product/ProductList")]);
+}
 
 // Agent 页面仅在启用时注册预取，未启用构建不会产生 Agent chunk
 const AGENT_PRELOADERS: Array<[prefix: string, load: () => Promise<unknown>]> =

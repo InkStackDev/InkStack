@@ -36,11 +36,7 @@ const OrgSelector: React.FC<OrgSelectorProps> = ({ orgs, selectedOrgId, onChange
     }
 
     const currentOrg = orgs.find((o) => o.orgId === selectedOrgId);
-    const displayName = invalid
-        ? t("orgSelector.unavailable")
-        : currentOrg
-          ? currentOrg.orgName
-          : orgs[0]?.orgName || "";
+    const displayName = invalid ? t("orgSelector.unavailable") : currentOrg ? currentOrg.orgName : orgs[0]?.orgName || "";
 
     const options = orgs;
 

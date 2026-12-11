@@ -1,3 +1,75 @@
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.block + .block {
+    margin-top: 28px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-light);
+}
+
+.blockHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.blockHeader button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.blockTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.blockDesc {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.settingRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0;
+}
+
+.settingRow + .settingRow {
+    border-top: 1px solid var(--border-light);
+}
+
+.settingInfo {
+    min-width: 0;
+}
+
+.settingName {
+    margin: 0 0 4px;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.settingHint {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
 .cardHeader {
     display: flex;
     align-items: flex-start;
@@ -138,6 +210,78 @@
 }
 
 @media (max-width: 640px) {
+    .block {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .block + .block {
+        margin-top: 28px;
+        padding-top: 28px;
+        border-top: 1px solid var(--border-light);
+    }
+
+    .blockHeader {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .blockHeader button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .blockTitle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .blockDesc {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        line-height: 1.6;
+    }
+
+    .settingRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 14px 0;
+    }
+
+    .settingRow + .settingRow {
+        border-top: 1px solid var(--border-light);
+    }
+
+    .settingInfo {
+        min-width: 0;
+    }
+
+    .settingName {
+        margin: 0 0 4px;
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+
+    .settingHint {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+    }
+
     .cardHeader {
         flex-direction: column;
     }

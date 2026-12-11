@@ -44,8 +44,7 @@ const HomeQuickTools: React.FC<HomeQuickToolsProps> = ({ tools, utilities, varia
         full: t("width.full"),
     };
 
-    // 订阅更新尚未实现，仅开发环境展示
-    const availableTools = import.meta.env.DEV ? allTools : allTools.filter((tool) => tool.key !== "subscribe");
+    const availableTools = allTools;
     const visibleTools = tools ? availableTools.filter((tool) => tools.includes(tool.key)) : availableTools;
 
     const { mode: widthMode, cycleMode: cycleWidth } = useLayoutWidth();

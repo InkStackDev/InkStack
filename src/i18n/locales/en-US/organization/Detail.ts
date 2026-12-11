@@ -111,13 +111,15 @@ const section = {
         cancelApplyContent: "Are you sure you want to cancel your application to join this organization?",
         cancelApply: "Cancel Application",
         disableTitle: "Confirm Disable",
-        disableContent: "All members will temporarily lose access to this organization and no new applications will be accepted. Are you sure?",
+        disableContent:
+            "All members will temporarily lose access to this organization and no new applications will be accepted. Are you sure?",
         disable: "Disable Organization",
         enableTitle: "Confirm Enable",
         enableContent: "Members will regain access to this organization. Are you sure?",
         enable: "Enable Organization",
         deleteOrgTitle: "Confirm Deletion",
-        deleteOrgContent: 'Are you sure you want to delete organization "{{name}}"? All memberships and permissions will be invalidated.',
+        deleteOrgContent:
+            'Are you sure you want to delete organization "{{name}}"? All memberships and permissions will be invalidated.',
         deleteOrg: "Delete Organization",
     },
 } as const;

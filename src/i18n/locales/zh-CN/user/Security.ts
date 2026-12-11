@@ -1,4 +1,5 @@
 const section = {
+    title: "账户安全",
     options: {
         title: "安全选项",
         twoFactor: {

@@ -155,13 +155,12 @@ const UserManagement: React.FC = () => {
             const collected: UserListItem[] = [];
             const seenIds = new Set<string>();
             let page = 1;
-            let total = Number.POSITIVE_INFINITY;
 
-            while (collected.length < total && page <= MAX_FETCH_PAGES) {
+            while (page <= MAX_FETCH_PAGES) {
                 const rsp = await AuthService.listUsersAdmin({
                     ...query,
-                    page_num: page,
-                    page_size: FETCH_PAGE_SIZE,
+                    page,
+                    size: FETCH_PAGE_SIZE,
                 });
 
                 // 请求序号变化（切换筛选/重试）或组件已卸载，丢弃过期响应
@@ -169,7 +168,6 @@ const UserManagement: React.FC = () => {
                     return;
                 }
 
-                total = rsp.total;
                 const list = Array.isArray(rsp.list) ? rsp.list : [];
                 // 某页返回空则停止，避免继续请求
                 if (list.length === 0) {
@@ -197,8 +195,11 @@ const UserManagement: React.FC = () => {
                     });
                 }
 
-                // 服务端忽略 page_num 时（返回重复数据）避免无意义地翻满上限页数
+                // 服务端忽略 page（返回重复数据）时避免无意义地翻满上限页数
                 if (collected.length === sizeBeforeBatch) {
+                    break;
+                }
+                if (!(rsp.has_more ?? list.length >= FETCH_PAGE_SIZE)) {
                     break;
                 }
                 page += 1;

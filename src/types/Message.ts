@@ -38,6 +38,10 @@ export interface ConversationListResponse {
 
 export interface MessageListResponse {
     list: ChatMsg[];
+    total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
 }
 
 /** WebSocket 推送的新消息帧（type="message"） */

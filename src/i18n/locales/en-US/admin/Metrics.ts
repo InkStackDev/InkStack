@@ -3,7 +3,8 @@ const section = {
     description: "Monitor request volume, error rate, endpoint latency, and process resource usage in real time.",
     workerHint:
         "Metrics are aggregated across instances. Instances included: {{instances}}. If this is lower than your deployment, some snapshots are missing.",
-    degradedHint: "Metrics aggregation is incomplete (Redis unavailable or some instance snapshots are missing). The values may cover only part of the cluster.",
+    degradedHint:
+        "Metrics aggregation is incomplete (Redis unavailable or some instance snapshots are missing). The values may cover only part of the cluster.",
     loading: "Loading runtime metrics...",
     errorTitle: "Failed to load metrics",
     errorRetry: "Reload",

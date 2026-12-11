@@ -90,15 +90,15 @@ const CommentManagement: React.FC = () => {
         setLoading(true);
         try {
             const params: {
-                page_num: number;
-                page_size: number;
+                page: number;
+                size: number;
                 status?: string;
                 keyword?: string;
                 article_id?: string;
                 is_reported?: number;
             } = {
-                page_num: currentPage,
-                page_size: PAGE_SIZE,
+                page: currentPage,
+                size: PAGE_SIZE,
             };
             if (queryFilters.status) {
                 params.status = queryFilters.status;

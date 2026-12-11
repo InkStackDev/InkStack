@@ -233,16 +233,12 @@ const AdminLayout: React.FC = () => {
                     icon: <FaTags />,
                     path: "/admin/categories",
                 },
-                ...(import.meta.env.DEV
-                    ? [
-                          {
-                              id: "media",
-                              label: t("layout.nav.media"),
-                              icon: <FaImages />,
-                              path: "/admin/media",
-                          },
-                      ]
-                    : []),
+                {
+                    id: "media",
+                    label: t("layout.nav.media"),
+                    icon: <FaImages />,
+                    path: "/admin/media",
+                },
                 {
                     id: "database",
                     label: t("layout.nav.database"),

@@ -35,12 +35,12 @@ describe("MessageService", () => {
 
         await MessageService.getMessages(42);
         expect(httpMock.get).toHaveBeenLastCalledWith("/conversations/42/messages", {
-            params: { offset: 0, size: 50 },
+            params: { page: 1, size: 50 },
         });
 
-        await MessageService.getMessages("conv-7", { offset: 20, size: 10 });
+        await MessageService.getMessages("conv-7", { page: 2, size: 10 });
         expect(httpMock.get).toHaveBeenLastCalledWith("/conversations/conv-7/messages", {
-            params: { offset: 20, size: 10 },
+            params: { page: 2, size: 10 },
         });
     });
 

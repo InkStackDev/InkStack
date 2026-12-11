@@ -47,7 +47,7 @@ const FollowerTab: React.FC = () => {
     const navigate = useNavigate();
     const [currentPage, setCurrentPage] = useState(1);
     const { data, loading } = useAsyncResource<{ list: FollowUser[]; total: number }>(
-        () => FollowService.getFollowerList({ offset: (currentPage - 1) * PAGE_SIZE, size: PAGE_SIZE }),
+        () => FollowService.getFollowerList({ page: currentPage, size: PAGE_SIZE }),
         [currentPage],
     );
     const list = data?.list ?? [];

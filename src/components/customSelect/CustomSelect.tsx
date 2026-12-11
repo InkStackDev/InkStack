@@ -114,6 +114,8 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
         if (onChange) {
             onChange(option, newIndex, oldIndex);
         }
+
+        closeDropdown();
     };
 
     const clearSelection = () => {

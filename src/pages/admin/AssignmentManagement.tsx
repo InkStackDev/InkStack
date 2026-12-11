@@ -130,8 +130,8 @@ const AssignmentManagement: React.FC = () => {
         setLoading(true);
         try {
             const params: any = {
-                page_num: currentPage,
-                page_size: pageSize,
+                page: currentPage,
+                size: pageSize,
             };
             if (statusFilter !== "all") {
                 params.state = STATE_STR_MAP_NUMBER[statusFilter];

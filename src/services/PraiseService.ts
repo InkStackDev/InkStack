@@ -25,7 +25,7 @@ export class PraiseService {
     static async getList(params?: {
         article_id?: number | string;
         user_id?: number | string;
-        offset?: number;
+        page?: number;
         size?: number;
     }): Promise<PraiseListResponse> {
         const url = params?.article_id

@@ -31,7 +31,7 @@ const SideNav: React.FC<SideNavProps> = ({ open = false, onClose }) => {
     const navItems = [
         { label: t("home"), icon: <FaHome />, path: "/index" },
         { label: t("organizationsShort"), icon: <FaBuilding />, path: "/organizations/list" },
-        ...(import.meta.env.DEV ? [{ label: "产品", icon: <FaCube />, path: "/products" }] : []),
+        ...(import.meta.env.DEV ? [{ label: t("products"), icon: <FaCube />, path: "/products" }] : []),
         { label: t("help"), icon: <FaQuestionCircle />, path: "/help" },
     ];
 

@@ -76,6 +76,9 @@ import {
     ThumbsUp,
     Send,
     Loader2,
+    Bookmark,
+    BookmarkCheck,
+    Folder,
 } from "lucide-react";
 import styles from "./ArticleView.module.css";
 import Avatar from "@/components/avatar/Avatar";
@@ -87,6 +90,9 @@ import CommentService from "@/services/CommentService.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import message from "@/components/message/Message";
+import { BookmarkService, type BookmarkFolder } from "@/services/BookmarkService";
+import Modal from "@/components/modal/Modal";
+import Button from "@/components/button/Button";
 
 interface Heading {
     id: string;
@@ -186,10 +192,20 @@ const ArticleView: React.FC<ArticleViewProps> = ({
     const [followersCount, setFollowersCount] = useState(authorStats?.followers ?? 0);
     const [isLiked, setIsLiked] = useState(false);
     const [likeLoading, setLikeLoading] = useState(false);
+    const [isBookmarked, setIsBookmarked] = useState(false);
+    const [bookmarkLoading, setBookmarkLoading] = useState(false);
+    const [bookmarkPickerOpen, setBookmarkPickerOpen] = useState(false);
+    const [bookmarkFolders, setBookmarkFolders] = useState<BookmarkFolder[]>([]);
+    const [bookmarkFoldersLoading, setBookmarkFoldersLoading] = useState(false);
+    const [bookmarkTarget, setBookmarkTarget] = useState(0);
+    const [bookmarkSaving, setBookmarkSaving] = useState(false);
+    const [isReadLater, setIsReadLater] = useState(false);
+    const [readLaterLoading, setReadLaterLoading] = useState(false);
     const [likesCount, setLikesCount] = useState(praises);
     const [authorLikesCount, setAuthorLikesCount] = useState(authorStats?.likes ?? 0);
     const [commentsList, setCommentsList] = useState<ArticleComment[]>([]);
     const [commentsTotal, setCommentsTotal] = useState(0);
+    const [commentsPage, setCommentsPage] = useState(1);
     const [commentsLoading, setCommentsLoading] = useState(false);
     const [commentsError, setCommentsError] = useState(false);
     const [commentsLoadingMore, setCommentsLoadingMore] = useState(false);
@@ -279,12 +295,13 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                 setCommentsError(false);
             }
             try {
-                const data = await CommentService.getList({ article_id: articleId, offset: 0, size: COMMENT_PAGE_SIZE });
+                const data = await CommentService.getList({ article_id: articleId, page: 1, size: COMMENT_PAGE_SIZE });
                 if (requestId !== commentRequestRef.current || !mountedRef.current) {
                     return;
                 }
                 setCommentsList(data.list);
                 setCommentsTotal(data.total);
+                setCommentsPage(1);
                 setCommentsError(false);
                 setCommentsLoadMoreError(false);
                 setLikedCommentIds((prev) => {
@@ -342,7 +359,7 @@ const ArticleView: React.FC<ArticleViewProps> = ({
         return () => clearInterval(timer);
     }, [articleId, loadComments]);
 
-    // 加载更多评论：以当前已加载数量作为 offset 追加，并按 id 去重
+    // 加载更多评论：按页码追加，并按 id 去重
     const handleLoadMoreComments = useCallback(async () => {
         if (!articleId || commentsLoadingMoreRef.current) {
             return;
@@ -351,15 +368,16 @@ const ArticleView: React.FC<ArticleViewProps> = ({
         setCommentsLoadingMore(true);
         setCommentsLoadMoreError(false);
         const requestId = ++commentMoreRequestRef.current;
-        const offset = commentsList.length;
+        const nextPage = commentsPage + 1;
         try {
-            const data = await CommentService.getList({ article_id: articleId, offset, size: COMMENT_PAGE_SIZE });
+            const data = await CommentService.getList({ article_id: articleId, page: nextPage, size: COMMENT_PAGE_SIZE });
             if (requestId !== commentMoreRequestRef.current || !mountedRef.current) {
                 return;
             }
             hasLoadedMoreRef.current = true;
             setCommentsList((prev) => mergeComments(prev, data.list));
             setCommentsTotal(data.total);
+            setCommentsPage(nextPage);
             setCommentsLoadMoreError(false);
             setLikedCommentIds((prev) => {
                 const liked = collectLikedIds(data.list);
@@ -381,6 +399,123 @@ const ArticleView: React.FC<ArticleViewProps> = ({
             }
         }
     }, [articleId, commentsList.length, t]);
+
+    // 收藏 / 稍后读状态（后端暂无单文章状态接口，取列表首屏判断）
+    useEffect(() => {
+        if (!isAuthenticated || !articleId) {
+            setIsBookmarked(false);
+            setIsReadLater(false);
+            return;
+        }
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const [bookmarks, readLater] = await Promise.all([
+                    BookmarkService.getBookmarks(0, 1, 100),
+                    BookmarkService.getReadLater(1, 100),
+                ]);
+                if (cancelled) {
+                    return;
+                }
+                const id = String(articleId);
+                setIsBookmarked(bookmarks.list.some((item) => item.id === id));
+                setIsReadLater(readLater.list.some((item) => item.id === id));
+            } catch {
+                // 状态判断失败时保持默认未收藏
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [isAuthenticated, articleId]);
+
+    const openBookmarkPicker = async () => {
+        setBookmarkTarget(0);
+        setBookmarkPickerOpen(true);
+        setBookmarkFoldersLoading(true);
+        try {
+            const folders = await BookmarkService.getFolders();
+            setBookmarkFolders(folders);
+        } catch {
+            setBookmarkFolders([]);
+        } finally {
+            setBookmarkFoldersLoading(false);
+        }
+    };
+
+    const confirmBookmark = async () => {
+        if (!articleId || bookmarkSaving) {
+            return;
+        }
+        setBookmarkSaving(true);
+        try {
+            await BookmarkService.addBookmark(articleId, bookmarkTarget > 0 ? bookmarkTarget : undefined);
+            setIsBookmarked(true);
+            const targetName =
+                bookmarkTarget > 0
+                    ? (bookmarkFolders.find((folder) => folder.id === bookmarkTarget)?.name ?? "")
+                    : t("view.uncategorized");
+            message.success(t("toast.bookmarkSuccessTo", { name: targetName }));
+            setBookmarkPickerOpen(false);
+        } catch (err: any) {
+            message.error(err?.message || t("toast.actionFailed"));
+        } finally {
+            setBookmarkSaving(false);
+        }
+    };
+
+    const handleBookmarkToggle = async () => {
+        if (!isAuthenticated) {
+            message.info(t("toast.signInFirst"));
+            navigate("/auth?redirect=" + encodeURIComponent(window.location.pathname + window.location.search));
+            return;
+        }
+        if (!articleId) {
+            return;
+        }
+        if (!isBookmarked) {
+            await openBookmarkPicker();
+            return;
+        }
+        setBookmarkLoading(true);
+        try {
+            await BookmarkService.removeBookmark(articleId);
+            setIsBookmarked(false);
+            message.success(t("toast.bookmarkRemoved"));
+        } catch (err: any) {
+            message.error(err?.message || t("toast.actionFailed"));
+        } finally {
+            setBookmarkLoading(false);
+        }
+    };
+
+    const handleReadLaterToggle = async () => {
+        if (!isAuthenticated) {
+            message.info(t("toast.signInFirst"));
+            navigate("/auth?redirect=" + encodeURIComponent(window.location.pathname + window.location.search));
+            return;
+        }
+        if (!articleId) {
+            return;
+        }
+        setReadLaterLoading(true);
+        try {
+            if (isReadLater) {
+                await BookmarkService.removeReadLater(articleId);
+                setIsReadLater(false);
+                message.success(t("toast.readLaterRemoved"));
+            } else {
+                await BookmarkService.addReadLater(articleId);
+                setIsReadLater(true);
+                message.success(t("toast.readLaterSuccess"));
+            }
+        } catch (err: any) {
+            message.error(err?.message || t("toast.actionFailed"));
+        } finally {
+            setReadLaterLoading(false);
+        }
+    };
 
     const handleFollowToggle = async () => {
         if (!isAuthenticated) {
@@ -1048,6 +1183,32 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                     </div>
                 </article>
 
+                {/* 文章尾部操作 */}
+                <div className={styles.articleFooterActions}>
+                    <button
+                        className={`${styles.articleAction} ${isBookmarked ? styles.articleActionActive : ""}`}
+                        onClick={() => void handleBookmarkToggle()}
+                        disabled={bookmarkLoading}
+                    >
+                        {bookmarkLoading ? (
+                            <Loader2 size={15} className={styles.loadingSpin} />
+                        ) : isBookmarked ? (
+                            <BookmarkCheck size={15} />
+                        ) : (
+                            <Bookmark size={15} />
+                        )}
+                        {isBookmarked ? t("view.bookmarked") : t("view.bookmark")}
+                    </button>
+                    <button
+                        className={`${styles.articleAction} ${isReadLater ? styles.articleActionActive : ""}`}
+                        onClick={() => void handleReadLaterToggle()}
+                        disabled={readLaterLoading}
+                    >
+                        {readLaterLoading ? <Loader2 size={15} className={styles.loadingSpin} /> : <Clock size={15} />}
+                        {isReadLater ? t("view.readLaterAdded") : t("view.readLater")}
+                    </button>
+                </div>
+
                 {/* 评论区域 */}
                 {settings.allowComments ? (
                     <div className={styles.commentSection}>
@@ -1167,6 +1328,74 @@ const ArticleView: React.FC<ArticleViewProps> = ({
                     </div>
                 )}
             </div>
+
+            <Modal
+                visible={bookmarkPickerOpen}
+                title={t("view.bookmarkPickerTitle")}
+                onClose={() => {
+                    if (!bookmarkSaving) {
+                        setBookmarkPickerOpen(false);
+                    }
+                }}
+                footer={
+                    <>
+                        <Button
+                            type="button"
+                            color="secondary"
+                            variant="ghost"
+                            onClick={() => setBookmarkPickerOpen(false)}
+                            disabled={bookmarkSaving}
+                        >
+                            {t("view.cancel")}
+                        </Button>
+                        <Button
+                            type="button"
+                            color="primary"
+                            onClick={() => void confirmBookmark()}
+                            loading={bookmarkSaving}
+                            disabled={bookmarkFoldersLoading}
+                        >
+                            {t("view.bookmarkConfirm")}
+                        </Button>
+                    </>
+                }
+            >
+                <div className={styles.bookmarkPicker}>
+                    <p className={styles.bookmarkPickerHint}>{t("view.bookmarkPickerHint")}</p>
+                    {bookmarkFoldersLoading ? (
+                        <div className={styles.bookmarkPickerEmpty}>{t("view.bookmarkFoldersLoading")}</div>
+                    ) : (
+                        <div className={styles.bookmarkFolderList} role="radiogroup">
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={bookmarkTarget === 0}
+                                className={`${styles.bookmarkFolder} ${bookmarkTarget === 0 ? styles.bookmarkFolderActive : ""}`}
+                                onClick={() => setBookmarkTarget(0)}
+                            >
+                                <Folder size={14} />
+                                <span className={styles.bookmarkFolderName}>{t("view.uncategorized")}</span>
+                            </button>
+                            {bookmarkFolders
+                                .filter((folder) => folder.id > 0)
+                                .map((folder) => (
+                                    <button
+                                        key={folder.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={bookmarkTarget === folder.id}
+                                        className={`${styles.bookmarkFolder} ${bookmarkTarget === folder.id ? styles.bookmarkFolderActive : ""}`}
+                                        onClick={() => setBookmarkTarget(folder.id)}
+                                    >
+                                        <Folder size={14} />
+                                        <span className={styles.bookmarkFolderName}>{folder.name}</span>
+                                        <span className={styles.bookmarkFolderCount}>{folder.articleCount}</span>
+                                    </button>
+                                ))}
+                        </div>
+                    )}
+                </div>
+            </Modal>
         </div>
     );
 };

@@ -170,7 +170,7 @@ const CodeReviewList: React.FC = () => {
         }
 
         const requestId = ++prRequestIdRef.current;
-        const params: any = { page: currentPage, page_size: PAGE_SIZE };
+        const params: any = { page: currentPage, size: PAGE_SIZE };
         if (selectedOrgId) {
             params.org_id = selectedOrgId;
         }

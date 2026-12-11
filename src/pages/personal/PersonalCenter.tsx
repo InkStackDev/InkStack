@@ -196,15 +196,12 @@ const PersonalCenter: React.FC = () => {
         },
     ];
 
-    // 以下为尚未完成的 mock 界面，仅开发环境可见
-    if (import.meta.env.DEV) {
-        navItems.push({
-            id: "bookmarks",
-            label: t("center.nav.bookmarks"),
-            icon: <FaBookmark />,
-            path: "/personal?tab=bookmarks",
-        });
-    }
+    navItems.push({
+        id: "bookmarks",
+        label: t("center.nav.bookmarks"),
+        icon: <FaBookmark />,
+        path: "/personal?tab=bookmarks",
+    });
 
     // 从 URL 参数读取初始 tab（刷新保持当前tab）
     useEffect(() => {

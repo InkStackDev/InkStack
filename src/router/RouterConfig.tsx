@@ -51,7 +51,7 @@ const TicketDetail = lazy(() => import("../pages/rd-platform/TicketDetail"));
 const TrendAnalysis = lazy(() => import("../pages/rd-platform/TrendAnalysis"));
 const HelpCenter = lazy(() => import("../pages/user/HelpCenter"));
 const Messages = lazy(() => import("../pages/user/Messages"));
-const ProductList = lazy(() => import("../pages/product/ProductList"));
+const ProductList = import.meta.env.DEV ? lazy(() => import("../pages/product/ProductList")) : null;
 
 const RouterConfig: React.FC = () => {
     const { t } = useTranslation("auth");
@@ -121,7 +121,7 @@ const RouterConfig: React.FC = () => {
                     <Route path="organizations" element={<OrganizationManagement />} />
                     <Route path="comments" element={<CommentManagement />} />
                     <Route path="categories" element={<CategoryManagement />} />
-                    {import.meta.env.DEV && <Route path="media" element={<MediaManagement />} />}
+                    <Route path="media" element={<MediaManagement />} />
                     <Route path="database" element={<DataManagement />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="notifications" element={<NotificationManagement />} />
@@ -144,8 +144,8 @@ const RouterConfig: React.FC = () => {
                         {/* 组织详情页 */}
                         <Route path="/organization/detail/:id" element={<OrganizationDetail />} />
 
-                        {/* 产品包列表（仅开发环境可见） */}
-                        {import.meta.env.DEV && <Route path="/products" element={<ProductList />} />}
+                        {/* 产品包列表（仅开发环境） */}
+                        {import.meta.env.DEV && ProductList && <Route path="/products" element={<ProductList />} />}
 
                         {/* 用户系统：帮助中心 */}
                         <Route path="/help" element={<HelpCenter />} />

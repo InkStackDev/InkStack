@@ -59,24 +59,30 @@ export interface CreateOrganizationAssignmentResponse {
 
 export interface OrganizationAssignmentListItem {
     org_id: string | number;
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     status: number;
 }
 
 export interface OrganizationAssignmentListResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<CreateOrganizationAssignmentResponse>;
 }
 
 export interface GetAdminAssignmentsParams {
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     state?: number;
 }
 
 export interface GetAdminAssignmentsResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<{
         id: string | number;
         name: string;
@@ -199,7 +205,7 @@ export class AssignmentService {
      * 分页获取作业列表 (Admin)
      */
     static async getAdminAssignments(params: GetAdminAssignmentsParams): Promise<GetAdminAssignmentsResponse> {
-        let url = `/admin/assignments?page_num=${params.page_num}&page_size=${params.page_size}`;
+        let url = `/admin/assignments?page=${params.page}&size=${params.size}`;
         if (params.state != -1 && params.state !== undefined) {
             url += `&state=${params.state}`;
         }
@@ -212,9 +218,7 @@ export class AssignmentService {
      * 删除作业 (Admin)
      */
     static async deleteAssignments(params: DeleteAssignmentParams): Promise<DeleteAssignmentResponse> {
-        const response = await http.delete<DeleteAssignmentResponse>(
-            `/assignments?ids=${encodeURIComponent(params.ids)}`,
-        );
+        const response = await http.delete<DeleteAssignmentResponse>(`/assignments?ids=${encodeURIComponent(params.ids)}`);
         return response.data;
     }
 
@@ -245,7 +249,7 @@ export class AssignmentService {
     }
 
     static async getOrganizationAssignments(params: OrganizationAssignmentListItem): Promise<OrganizationAssignmentListResponse> {
-        let url = `/organizations/${params.org_id}/assignments?page_num=${params.page_num}&page_size=${params.page_size}`;
+        let url = `/organizations/${params.org_id}/assignments?page=${params.page}&size=${params.size}`;
         if (params.status != -1) {
             url += `&status=${params.status}`;
         }

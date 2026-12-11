@@ -233,8 +233,8 @@ const OrganizationDetail: React.FC = () => {
             try {
                 const res = await OrganizationService.getOrganizationUserLists({
                     id: id,
-                    page_num: pageNum,
-                    page_size: PAGE_SIZE,
+                    page: pageNum,
+                    size: PAGE_SIZE,
                     status: 1, // status 1 means approved/active members
                 });
                 if (res && Array.isArray(res.list)) {
@@ -300,8 +300,8 @@ const OrganizationDetail: React.FC = () => {
         try {
             const pendingRes = await OrganizationService.getOrganizationUserLists({
                 id: id,
-                page_num: pageNum,
-                page_size: PAGE_SIZE,
+                page: pageNum,
+                size: PAGE_SIZE,
                 status: 0,
             });
             const pendingRequests: (Member & { user_id: string })[] = (pendingRes.list || []).map((item) => ({
@@ -545,8 +545,8 @@ const OrganizationDetail: React.FC = () => {
                 const status = -1; // -1表示获取所有状态的任务
                 const response = await AssignmentService.getOrganizationAssignments({
                     org_id: id,
-                    page_num: pageNum,
-                    page_size: TASKS_PAGE_SIZE,
+                    page: pageNum,
+                    size: TASKS_PAGE_SIZE,
                     status: status,
                 });
                 console.log("任务列表响应:", response);

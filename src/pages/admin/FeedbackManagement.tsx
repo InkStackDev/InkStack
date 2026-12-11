@@ -172,9 +172,9 @@ const FeedbackManagement: React.FC = () => {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const params: { page: number; page_size: number; type?: string } = {
+            const params: { page: number; size: number; type?: string } = {
                 page,
-                page_size: PAGE_SIZE,
+                size: PAGE_SIZE,
             };
             if (typeFilter) {
                 params.type = typeFilter;
@@ -319,7 +319,7 @@ const FeedbackManagement: React.FC = () => {
         // 直接请求第一页、无筛选条件的数据
         setLoading(true);
         try {
-            const res = await HelpService.getFeedbacks({ page: 1, page_size: PAGE_SIZE });
+            const res = await HelpService.getFeedbacks({ page: 1, size: PAGE_SIZE });
             setFeedbacks(res.data.list || []);
             setTotal(res.data.total || 0);
         } catch (err: any) {

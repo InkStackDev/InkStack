@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { FaShieldAlt, FaDesktop, FaMobileAlt, FaSignOutAlt, FaFingerprint, FaPlus, FaTrashAlt } from "react-icons/fa";
-import styles from "./UserPage.module.css";
 import secStyles from "./AccountSecurity.module.css";
+import pcStyles from "@/pages/personal/PersonalCenter.module.css";
 import Switch from "@/components/switch/Switch";
 import Button from "@/components/button/Button";
 import Input from "@/components/input/Input";
@@ -171,16 +171,22 @@ const SecurityTab: React.FC = () => {
     };
 
     return (
-        <div className={styles.tabWrap}>
+        <div className={pcStyles.contentSection}>
+            <div className={pcStyles.sectionHeader}>
+                <h2>{t("security.title")}</h2>
+            </div>
+
             {import.meta.env.DEV && (
-                <div className={styles.card}>
-                    <h2 className={styles.cardTitle}>
-                        <FaShieldAlt /> {t("security.options.title")}
-                    </h2>
-                    <div className={styles.settingRow}>
-                        <div className={styles.settingInfo}>
-                            <p className={styles.settingName}>{t("security.options.twoFactor.name")}</p>
-                            <p className={styles.settingHint}>{t("security.options.twoFactor.hint")}</p>
+                <div className={secStyles.block}>
+                    <div className={secStyles.blockHeader}>
+                        <h3 className={secStyles.blockTitle}>
+                            <FaShieldAlt /> {t("security.options.title")}
+                        </h3>
+                    </div>
+                    <div className={secStyles.settingRow}>
+                        <div className={secStyles.settingInfo}>
+                            <p className={secStyles.settingName}>{t("security.options.twoFactor.name")}</p>
+                            <p className={secStyles.settingHint}>{t("security.options.twoFactor.hint")}</p>
                         </div>
                         <Switch
                             checked={twoFactor}
@@ -190,23 +196,23 @@ const SecurityTab: React.FC = () => {
                             }}
                         />
                     </div>
-                    <div className={styles.settingRow}>
-                        <div className={styles.settingInfo}>
-                            <p className={styles.settingName}>{t("security.options.loginAlert.name")}</p>
-                            <p className={styles.settingHint}>{t("security.options.loginAlert.hint")}</p>
+                    <div className={secStyles.settingRow}>
+                        <div className={secStyles.settingInfo}>
+                            <p className={secStyles.settingName}>{t("security.options.loginAlert.name")}</p>
+                            <p className={secStyles.settingHint}>{t("security.options.loginAlert.hint")}</p>
                         </div>
                         <Switch checked={loginAlert} onChange={(c) => setLoginAlert(c)} />
                     </div>
                 </div>
             )}
 
-            <div className={styles.card}>
-                <div className={secStyles.cardHeader}>
+            <div className={secStyles.block}>
+                <div className={secStyles.blockHeader}>
                     <div>
-                        <h2 className={styles.cardTitle}>
+                        <h3 className={secStyles.blockTitle}>
                             <FaFingerprint /> {t("security.passkeys.title")}
-                        </h2>
-                        <p className={styles.cardDesc}>{t("security.passkeys.desc")}</p>
+                        </h3>
+                        <p className={secStyles.blockDesc}>{t("security.passkeys.desc")}</p>
                     </div>
                     <Button
                         type="button"
@@ -221,7 +227,7 @@ const SecurityTab: React.FC = () => {
                     </Button>
                 </div>
 
-                {!passkeySupported && <p className={styles.settingHint}>{t("security.passkeys.unsupported")}</p>}
+                {!passkeySupported && <p className={secStyles.blockDesc}>{t("security.passkeys.unsupported")}</p>}
 
                 {passkeysLoading ? (
                     <Loading size="medium" text={t("security.passkeys.loading")} />
@@ -233,7 +239,7 @@ const SecurityTab: React.FC = () => {
                         onAction={loadPasskeys}
                     />
                 ) : passkeys.length === 0 ? (
-                    <p className={styles.cardDesc}>{t("security.passkeys.empty")}</p>
+                    <p className={secStyles.blockDesc}>{t("security.passkeys.empty")}</p>
                 ) : (
                     <div className={secStyles.passkeyList}>
                         {passkeys.map((passkey) => {
@@ -276,11 +282,15 @@ const SecurityTab: React.FC = () => {
                 )}
             </div>
 
-            <div className={styles.card}>
-                <h2 className={styles.cardTitle}>
-                    <FaDesktop /> {t("security.devices.title")}
-                </h2>
-                <p className={styles.cardDesc}>{t("security.devices.count", { total: devices.length })}</p>
+            <div className={secStyles.block}>
+                <div className={secStyles.blockHeader}>
+                    <div>
+                        <h3 className={secStyles.blockTitle}>
+                            <FaDesktop /> {t("security.devices.title")}
+                        </h3>
+                        <p className={secStyles.blockDesc}>{t("security.devices.count", { total: devices.length })}</p>
+                    </div>
+                </div>
                 {devicesLoading ? (
                     <Loading size="medium" text={t("security.devices.loading")} />
                 ) : devicesError ? (
@@ -291,7 +301,7 @@ const SecurityTab: React.FC = () => {
                         onAction={loadDevices}
                     />
                 ) : devices.length === 0 ? (
-                    <p className={styles.cardDesc}>{t("security.devices.empty")}</p>
+                    <p className={secStyles.blockDesc}>{t("security.devices.empty")}</p>
                 ) : (
                     <div className={secStyles.deviceList}>
                         {devices.map((d) => {
@@ -357,7 +367,7 @@ const SecurityTab: React.FC = () => {
                     </>
                 }
             >
-                <p className={styles.cardDesc}>{t("security.passkeys.modalHint")}</p>
+                <p className={secStyles.blockDesc}>{t("security.passkeys.modalHint")}</p>
                 <Input
                     value={passkeyName}
                     onChange={setPasskeyName}

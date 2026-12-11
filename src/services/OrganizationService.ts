@@ -24,13 +24,16 @@ export interface CreateOrganizationResponse {
 }
 
 export interface GetAdminOrganizationsParams {
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     status?: number;
 }
 
 export interface GetAdminOrganizationsResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<{
         id: number | string;
         name: string;
@@ -138,13 +141,16 @@ export interface SetOrganizationStatusResponse {
 
 export interface organizationUserListsParams {
     id: number | string;
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     status: 0 | 1 | 2 | 3;
 }
 
 export interface organizationUserListsResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: Array<{
         id: number | string;
         user_id: number | string;
@@ -215,8 +221,8 @@ export interface ApplyCreateOrganizationResponse {
  * 获取申请列表参数
  */
 export interface GetApplyListParams {
-    page_num: number;
-    page_size: number;
+    page: number;
+    size: number;
     status?: number; // 0=pending, 1=approved, 2=rejected
 }
 
@@ -242,6 +248,9 @@ export interface ApplyItem {
  */
 export interface GetApplyListResponse {
     total: number;
+    page: number;
+    size: number;
+    has_more: boolean;
     list: ApplyItem[];
 }
 
@@ -306,7 +315,7 @@ export class OrganizationService {
      * 分页获取组织列表 (Admin)
      */
     static async getAdminOrganizations(params: GetAdminOrganizationsParams): Promise<GetAdminOrganizationsResponse> {
-        let url = `/admin/organizations?page_num=${params.page_num}&page_size=${params.page_size}`;
+        let url = `/admin/organizations?page=${params.page}&size=${params.size}`;
         if (params.status != -1 && params.status !== undefined) {
             url += `&status=${params.status}`;
         }
@@ -382,7 +391,7 @@ export class OrganizationService {
     }
 
     static async getOrganizationUserLists(params: organizationUserListsParams): Promise<organizationUserListsResponse> {
-        const url = `/organizations/${params.id}/members?page_num=${params.page_num}&page_size=${params.page_size}&status=${params.status}`;
+        const url = `/organizations/${params.id}/members?page=${params.page}&size=${params.size}&status=${params.status}`;
 
         const response = await http.get<organizationUserListsResponse>(url);
         return response.data;
@@ -451,7 +460,7 @@ export class OrganizationService {
      * 获取组织申请列表 (Admin)
      */
     static async getApplyList(params: GetApplyListParams): Promise<GetApplyListResponse> {
-        let url = `/organizations/applications?page_num=${params.page_num}&page_size=${params.page_size}`;
+        let url = `/organizations/applications?page=${params.page}&size=${params.size}`;
         if (params.status !== undefined && params.status !== null) {
             url += `&status=${params.status}`;
         }
@@ -479,8 +488,8 @@ export class OrganizationService {
     /**
      * 获取我的组织申请列表
      */
-    static async getMyApplies(params: { page_num: number; page_size: number }): Promise<GetApplyListResponse> {
-        const url = `/users/me/organization-applications?page_num=${params.page_num}&page_size=${params.page_size}`;
+    static async getMyApplies(params: { page: number; size: number }): Promise<GetApplyListResponse> {
+        const url = `/users/me/organization-applications?page=${params.page}&size=${params.size}`;
 
         const response = await http.get<GetApplyListResponse>(url);
         return response.data;
@@ -493,7 +502,7 @@ export class OrganizationService {
     /**
      * 获取组织仓库列表
      */
-    static async getRepos(params: { org_id: string; page?: number; page_size?: number }): Promise<{
+    static async getRepos(params: { org_id: string; page?: number; size?: number }): Promise<{
         list: Array<{
             id: number | string;
             org_id: number | string;
@@ -507,9 +516,12 @@ export class OrganizationService {
             created_at: string;
         }>;
         total: number;
+        page: number;
+        size: number;
+        has_more: boolean;
     }> {
-        const { org_id, page = 1, page_size = 20 } = params;
-        const url = `/organizations/${org_id}/repositories?page=${page}&page_size=${page_size}`;
+        const { org_id, page = 1, size = 20 } = params;
+        const url = `/organizations/${org_id}/repositories?page=${page}&size=${size}`;
         const response = await http.get<any>(url);
         return response.data;
     }
@@ -600,8 +612,8 @@ export class OrganizationService {
         repo_id?: string;
         state?: string;
         page?: number;
-        page_size?: number;
-    }): Promise<{ total: number; page: number; page_size: number; list: any[] }> {
+        size?: number;
+    }): Promise<{ total: number; page: number; size: number; has_more: boolean; list: any[] }> {
         const q: string[] = [];
         if (params.state) {
             q.push(`state=${params.state}`);
@@ -609,8 +621,8 @@ export class OrganizationService {
         if (params.page) {
             q.push(`page=${params.page}`);
         }
-        if (params.page_size) {
-            q.push(`page_size=${params.page_size}`);
+        if (params.size) {
+            q.push(`size=${params.size}`);
         }
         const base = params.repo_id
             ? `/repositories/${params.repo_id}/pull-requests`
