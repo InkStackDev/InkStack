@@ -17,6 +17,9 @@ export interface Requirement {
     iteration: string;
     category: string;
     source: string;
+    isWatching?: boolean;
+    watcherCount?: number;
+    commentCount?: number;
     createdAt: string;
     updatedAt: string;
 }
@@ -38,6 +41,9 @@ export interface Bug {
     module: string;
     stepsToReproduce: string;
     environment: string;
+    isWatching?: boolean;
+    watcherCount?: number;
+    commentCount?: number;
     createdAt: string;
     updatedAt: string;
 }
@@ -57,6 +63,9 @@ export interface Task {
     requirementId: string;
     deadline: string;
     estimatedHours: number;
+    isWatching?: boolean;
+    watcherCount?: number;
+    commentCount?: number;
     createdAt: string;
     updatedAt: string;
 }
@@ -67,6 +76,75 @@ export interface RdOrgInfo {
     orgName: string;
     /** 用户在该组织中的角色: 1=普通成员 2=报告者 3=开发者 4=研发主管 5=组织管理员 */
     role: number;
+}
+
+/** 研发工单类型 */
+export type TicketType = "requirement" | "bug" | "task";
+
+/** 工单协作中的成员信息 */
+export interface TicketMember {
+    id: string;
+    name: string;
+    avatar?: string;
+    role?: string;
+}
+
+/** 工单评论引用的被回复评论摘要 */
+export interface TicketCommentReply {
+    id: string;
+    content: string;
+    author: TicketMember;
+}
+
+/** 工单评论中持久化的被提及用户 */
+export interface TicketMention {
+    userId: string;
+    name: string;
+}
+
+/** 工单评论 */
+export interface TicketComment {
+    id: string;
+    ticketType?: TicketType;
+    ticketId?: string;
+    orgId?: string;
+    content: string;
+    author: TicketMember;
+    replyTo?: TicketCommentReply | null;
+    mentions: TicketMention[];
+    createdAt: string;
+    updatedAt?: string;
+    edited?: boolean;
+    canEdit: boolean;
+    canDelete: boolean;
+}
+
+/** 工单活动时间线事件 */
+export interface TicketActivity {
+    id: string;
+    ticketType?: TicketType;
+    ticketId?: string;
+    orgId?: string;
+    action: string;
+    field?: string;
+    fromValue?: string;
+    toValue?: string;
+    meta?: Record<string, unknown>;
+    actor: TicketMember;
+    createdAt: string;
+}
+
+/** 工单关注状态 */
+export interface TicketWatchState {
+    isWatching: boolean;
+    watcherCount: number;
+}
+
+/** 创建工单评论参数（由服务层转为后端 snake_case 字段） */
+export interface TicketCommentPayload {
+    content: string;
+    replyToId?: string;
+    mentionedUserIds?: string[];
 }
 
 // OrgRole / OrgPermission 已迁移到 types/Roles.ts，此处 re-export 保持向后兼容

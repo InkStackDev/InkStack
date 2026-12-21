@@ -375,6 +375,642 @@
     min-height: 300px;
 }
 
+/* ======== Collaboration ======== */
+
+.collaboration {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-secondary);
+}
+
+.collabHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.collabTabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-primary);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+}
+
+.collabTab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        color 0.2s,
+        background-color 0.2s;
+}
+
+.collabTab:hover {
+    color: var(--primary);
+}
+
+.collabTabActive {
+    color: var(--primary);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm);
+}
+
+.tabCount {
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+}
+
+.collabHeaderActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.watcherCount {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+.watchBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        color 0.2s,
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.watchBtn:hover:not(:disabled) {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.watchBtn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.watchBtnActive {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: var(--primary-light);
+}
+
+.collabError {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: #fff7ed;
+    color: #c2410c;
+    font-size: 13px;
+}
+
+.collabLoading {
+    padding: 32px 16px;
+    color: var(--text-tertiary);
+    font-size: 14px;
+    text-align: center;
+}
+
+.commentComposer {
+    padding: 14px;
+    border: 1px solid var(--border-primary);
+    border-radius: 12px;
+    background: var(--bg-secondary);
+}
+
+.replyBanner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 13px;
+}
+
+.replyBanner button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.commentTextarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.commentTextarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.commentTextarea:disabled {
+    opacity: 0.65;
+}
+
+.composerFooter {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.mentionArea {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+    min-width: 160px;
+}
+
+.mentionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px dashed var(--border-primary);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.mentionBtn:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.mentionChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 7px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 12px;
+    line-height: 20px;
+}
+
+.mentionChip button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.mentionPicker {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    z-index: 20;
+    width: 270px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--border-primary);
+    border-radius: 10px;
+    background: var(--card-bg);
+    box-shadow: var(--shadow-md);
+}
+
+.mentionPickerHeader {
+    padding: 5px 8px 7px;
+    border-bottom: 1px solid var(--border-secondary);
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.mentionPickerEmpty {
+    padding: 14px 8px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    text-align: center;
+}
+
+.mentionOption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mentionOption:hover,
+.mentionOptionSelected {
+    background: var(--primary-light);
+}
+
+.mentionCheck {
+    margin-left: auto;
+    color: var(--primary);
+}
+
+.charCount,
+.charOver {
+    margin-left: auto;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.charCount {
+    color: var(--text-tertiary);
+}
+
+.charOver {
+    color: #dc2626;
+}
+
+.submitBtn {
+    padding: 8px 16px;
+    white-space: nowrap;
+}
+
+.collabEmpty {
+    margin-top: 16px;
+    padding: 32px 16px;
+    border: 1px dashed var(--border-primary);
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    color: var(--text-tertiary);
+    font-size: 14px;
+    text-align: center;
+}
+
+.commentList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.commentItem {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border-primary);
+    border-radius: 12px;
+    background: var(--card-bg);
+    transition:
+        border-color 0.25s,
+        box-shadow 0.25s;
+}
+
+.commentItem > *:first-child,
+.activityItem > *:first-child {
+    flex-shrink: 0;
+}
+
+.commentHighlight {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.commentBody {
+    flex: 1;
+    min-width: 0;
+}
+
+.commentHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.commentAuthorLine {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.commentAuthor {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.commentTime {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.commentEdited {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+}
+
+.commentActions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: wrap;
+}
+
+.commentActionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.commentActionBtn:hover:not(:disabled) {
+    background: var(--bg-secondary);
+    color: var(--primary);
+}
+
+.commentActionBtn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.commentActionDanger:hover:not(:disabled) {
+    color: #dc2626;
+}
+
+.replyPreview {
+    margin-top: 8px;
+    padding: 5px 9px;
+    border-left: 2px solid var(--primary);
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.replyPreview strong {
+    margin-right: 6px;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.commentContent {
+    margin-top: 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+.commentContent > :first-child {
+    margin-top: 0;
+}
+
+.commentContent > :last-child {
+    margin-bottom: 0;
+}
+
+.commentContent p {
+    margin: 0.5em 0;
+}
+
+.commentContent a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+.commentContent ul,
+.commentContent ol {
+    margin: 0.5em 0;
+    padding-left: 1.5rem;
+}
+
+.commentContent blockquote {
+    margin: 0.5em 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--border-primary);
+    color: var(--text-secondary);
+}
+
+.commentContent code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    font-size: 0.9em;
+}
+
+.commentContent pre {
+    max-width: 100%;
+    margin: 0.6em 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+}
+
+.commentContent pre code {
+    padding: 0;
+    background: transparent;
+}
+
+.commentContent table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.commentContent th,
+.commentContent td {
+    padding: 6px 10px;
+    border: 1px solid var(--border-primary);
+}
+
+.commentEdit {
+    margin-top: 8px;
+}
+
+.commentEditFooter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.commentEditActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.commentEditActions .btnSecondary,
+.commentEditActions .btnPrimary {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.commentMentions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.commentMentionChip {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.loadMoreBtn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    margin: 14px auto 0;
+    padding: 8px 18px;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.loadMoreBtn:hover:not(:disabled) {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.loadMoreBtn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.activityList {
+    display: flex;
+    flex-direction: column;
+}
+
+.activityItem {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 2px;
+    border-bottom: 1px solid var(--border-secondary);
+}
+
+.activityItem:last-child {
+    border-bottom: none;
+}
+
+.activityBody {
+    flex: 1;
+    min-width: 0;
+}
+
+.activityText {
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.activityTime {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
 /* ======== Responsive ======== */
 
 @media (max-width: 768px) {
@@ -397,5 +1033,33 @@
 
     .metaGrid {
         grid-template-columns: 1fr;
+    }
+
+    .collabHeader {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .composerFooter {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .charCount,
+    .charOver {
+        margin-left: 0;
+    }
+
+    .submitBtn {
+        align-self: flex-end;
+    }
+
+    .commentItem {
+        gap: 9px;
+        padding: 12px;
+    }
+
+    .mentionPicker {
+        width: min(270px, calc(100vw - 80px));
     }
 }
