@@ -67,13 +67,6 @@
     margin-bottom: 8px;
 }
 
-.detailDescription {
-    font-size: 14px;
-    color: var(--text-primary);
-    line-height: 1.8;
-    white-space: pre-wrap;
-}
-
 .detailSection {
     margin-bottom: 20px;
 }

@@ -242,13 +242,6 @@
     gap: 8px;
 }
 
-.sectionBody {
-    font-size: 14px;
-    color: var(--text-primary);
-    line-height: 1.8;
-    white-space: pre-wrap;
-}
-
 /* ======== Edit Form ======== */
 
 .editForm {

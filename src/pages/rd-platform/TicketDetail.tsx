@@ -29,6 +29,7 @@ import CustomSelect from "@/components/customSelect/CustomSelect";
 import message from "@/components/message/Message";
 import { confirm } from "@/components/confirm/Confirm";
 import Avatar from "@/components/avatar/Avatar";
+import MarkdownContent from "@/components/markdownContent/MarkdownContent";
 import { useRdOrg } from "@/contexts/RdOrgContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { RdPlatformService as RdAPI } from "@/services/RdPlatformService.ts";
@@ -1151,14 +1152,14 @@ const TicketDetail: React.FC = () => {
                         {/* Description */}
                         <div className={styles.sectionBlock}>
                             <div className={styles.sectionTitle}>{t("ticketDetail.section.description")}</div>
-                            <div className={styles.sectionBody}>{item.description || t("ticketDetail.section.noDescription")}</div>
+                            <MarkdownContent content={item.description || t("ticketDetail.section.noDescription")} />
                         </div>
 
                         {/* Steps to reproduce (bug only) */}
                         {entityType === "bug" && (item as Bug).stepsToReproduce && (
                             <div className={styles.sectionBlock}>
                                 <div className={styles.sectionTitle}>{t("ticketDetail.section.stepsToReproduce")}</div>
-                                <div className={styles.sectionBody}>{(item as Bug).stepsToReproduce}</div>
+                                <MarkdownContent content={(item as Bug).stepsToReproduce} />
                             </div>
                         )}
                     </div>
