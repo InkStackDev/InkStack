@@ -431,6 +431,24 @@ const TicketDetail: React.FC = () => {
         }
     };
 
+    /** 保存后重新拉取最近的活动，避免时间线停留在旧状态。 */
+    const refreshActivities = async () => {
+        if (!id) {
+            return;
+        }
+        // 保留已经展开的条数；刷新后仍从最新一条开始展示。
+        const refreshSize = Math.min(100, Math.max(30, activityPage * activityPageSize));
+        try {
+            const result = await RdAPI.getTicketActivities(entityType, id, 1, refreshSize);
+            setActivities(result.data);
+            setActivityPage(result.page ?? 1);
+            setActivityPageSize(result.size ?? refreshSize);
+            setActivitiesHasMore(Boolean(result.hasMore));
+        } catch {
+            // 主数据已保存成功，活动时间线刷新失败时保留旧数据，不影响当前操作。
+        }
+    };
+
     const handleWatchToggle = async () => {
         if (!item || !id || watchBusy) {
             return;
@@ -697,6 +715,7 @@ const TicketDetail: React.FC = () => {
             setItem(data as DetailItem);
             setEditing(false);
             message.success(t("ticketDetail.message.saveSuccess"));
+            await refreshActivities();
         } catch (err: any) {
             message.error(err?.message || t("ticketDetail.message.saveFailed"));
         } finally {
