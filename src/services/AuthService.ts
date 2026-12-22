@@ -279,7 +279,7 @@ export class AuthService {
      */
     static logout() {
         // 调用后端的登出接口
-        return http.delete("/auth/sessions/current");
+        return http.delete("/auth/sessions/current", { skipSessionInvalidation: true });
     }
 
     /**

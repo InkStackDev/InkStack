@@ -20,6 +20,11 @@ import type {
     RdPrDistributionGranularity,
     RdPrDistributionPoint,
     RdPrDistributionRange,
+    TicketType,
+    TicketComment,
+    TicketActivity,
+    TicketCommentPayload,
+    TicketWatchState,
 } from "../types/RdPlatform.ts";
 
 // ---------------------------------------------------------------------------
@@ -31,6 +36,86 @@ const BASE = "/rd";
 /** Unix timestamp (seconds) → ISO string */
 function tsToISO(ts: number): string {
     return new Date(ts * 1000).toISOString();
+}
+
+/** 后端时间（秒或毫秒时间戳 / ISO 字符串）→ ISO 字符串 */
+function valueToISO(value: unknown): string {
+    if (typeof value === "number") {
+        return new Date(value < 1_000_000_000_000 ? value * 1000 : value).toISOString();
+    }
+    return typeof value === "string" ? value : "";
+}
+
+/** 工单类型 → 协作接口路径（评论、活动、关注统一挂在 /tickets 下） */
+function ticketResource(type: TicketType): string {
+    return `tickets/${type}`;
+}
+
+function mapTicketComment(raw: any): TicketComment {
+    const reply = raw.reply_to;
+    const rawAuthor = raw.author || {};
+    const author = {
+        id: String(rawAuthor.id ?? raw.user_id ?? ""),
+        name: rawAuthor.name ?? raw.user_name ?? "",
+        avatar: rawAuthor.avatar ?? raw.user_avatar ?? "",
+        role: rawAuthor.role,
+    };
+    const createdAt = valueToISO(raw.created_at);
+    const updatedAt = valueToISO(raw.updated_at);
+    const rawMentions = Array.isArray(raw.mentions)
+        ? raw.mentions
+        : Array.isArray(raw.mention_user_ids)
+          ? raw.mention_user_ids.map((userId: unknown) => ({ user_id: userId, name: "" }))
+          : [];
+    return {
+        id: String(raw.id ?? ""),
+        ticketType: raw.ticket_type,
+        ticketId: raw.ticket_id !== undefined && raw.ticket_id !== null ? String(raw.ticket_id) : undefined,
+        orgId: raw.org_id !== undefined && raw.org_id !== null ? String(raw.org_id) : undefined,
+        content: raw.content || "",
+        author,
+        createdAt,
+        updatedAt,
+        edited: raw.edited !== undefined ? Boolean(raw.edited) : Boolean(updatedAt && createdAt && updatedAt !== createdAt),
+        replyTo: reply
+            ? {
+                  id: String(reply.id ?? ""),
+                  content: reply.content_excerpt ?? reply.content ?? "",
+                  author: {
+                      id: String(reply.author?.id ?? reply.user_id ?? ""),
+                      name: reply.author?.name ?? reply.user_name ?? "",
+                      avatar: reply.author?.avatar ?? reply.user_avatar ?? "",
+                  },
+              }
+            : null,
+        mentions: rawMentions.map((item: any) => ({
+            userId: String(item.user_id ?? item.id ?? ""),
+            name: item.name ?? "",
+        })),
+        canEdit: Boolean(raw.can_edit),
+        canDelete: Boolean(raw.can_delete),
+    };
+}
+
+function mapTicketActivity(raw: any): TicketActivity {
+    const rawActor = raw.actor || {};
+    return {
+        id: String(raw.id ?? ""),
+        ticketType: raw.ticket_type,
+        ticketId: raw.ticket_id !== undefined && raw.ticket_id !== null ? String(raw.ticket_id) : undefined,
+        orgId: raw.org_id !== undefined && raw.org_id !== null ? String(raw.org_id) : undefined,
+        action: raw.action || "",
+        field: raw.field || undefined,
+        fromValue: raw.from_value !== undefined && raw.from_value !== null ? String(raw.from_value) : undefined,
+        toValue: raw.to_value !== undefined && raw.to_value !== null ? String(raw.to_value) : undefined,
+        meta: raw.meta && typeof raw.meta === "object" ? raw.meta : undefined,
+        actor: {
+            id: String(rawActor.id ?? raw.user_id ?? ""),
+            name: rawActor.name ?? raw.user_name ?? "",
+            avatar: rawActor.avatar ?? raw.user_avatar ?? "",
+        },
+        createdAt: valueToISO(raw.created_at ?? raw.create_time),
+    };
 }
 
 /** Date string "YYYY-MM-DD" → Unix timestamp (seconds) */
@@ -57,6 +142,9 @@ function mapRequirement(raw: any): Requirement {
         iteration: raw.iteration || "",
         category: raw.category || "",
         source: raw.source || "",
+        isWatching: Boolean(raw.is_watching),
+        watcherCount: Number(raw.watcher_count) || 0,
+        commentCount: Number(raw.comment_count) || 0,
         createdAt: typeof raw.created_at === "number" ? tsToISO(raw.created_at) : raw.created_at || "",
         updatedAt: typeof raw.updated_at === "number" ? tsToISO(raw.updated_at) : raw.updated_at || "",
     };
@@ -80,6 +168,9 @@ function mapBug(raw: any): Bug {
         module: raw.module || "",
         stepsToReproduce: raw.steps_to_reproduce || "",
         environment: raw.environment || "",
+        isWatching: Boolean(raw.is_watching),
+        watcherCount: Number(raw.watcher_count) || 0,
+        commentCount: Number(raw.comment_count) || 0,
         createdAt: typeof raw.created_at === "number" ? tsToISO(raw.created_at) : raw.created_at || "",
         updatedAt: typeof raw.updated_at === "number" ? tsToISO(raw.updated_at) : raw.updated_at || "",
     };
@@ -105,6 +196,9 @@ function mapTask(raw: any): Task {
                 : raw.deadline
             : "",
         estimatedHours: Number(raw.estimated_hours) || 0,
+        isWatching: Boolean(raw.is_watching),
+        watcherCount: Number(raw.watcher_count) || 0,
+        commentCount: Number(raw.comment_count) || 0,
         createdAt: typeof raw.created_at === "number" ? tsToISO(raw.created_at) : raw.created_at || "",
         updatedAt: typeof raw.updated_at === "number" ? tsToISO(raw.updated_at) : raw.updated_at || "",
     };
@@ -615,6 +709,79 @@ export class RdPlatformService {
     static async deleteTask(id: string, orgId?: string): Promise<boolean> {
         const res = await http.delete<any>(`/tasks/${id}?org_id=${Number(orgId) || 0}`);
         return res.errno === 0 || (res as any).success;
+    }
+
+    // -- Ticket collaboration ------------------------------------------------
+
+    static async getTicketComments(type: TicketType, id: string, page = 1, size = 20): Promise<PaginatedResponse<TicketComment>> {
+        const res = await http.get<any>(`/${ticketResource(type)}/${id}/comments${toQuery({ page, size })}`);
+        const payload = res.data || {};
+        const list = Array.isArray(payload) ? payload : (payload.list ?? []);
+        return {
+            data: Array.isArray(list) ? list.map(mapTicketComment) : [],
+            total: Number(payload.total ?? list.length) || 0,
+            page: Number(payload.page ?? page) || page,
+            size: Number(payload.size ?? size) || size,
+            hasMore: Boolean(payload.has_more),
+        };
+    }
+
+    static async getTicketActivities(type: TicketType, id: string, page = 1, size = 30): Promise<PaginatedResponse<TicketActivity>> {
+        const res = await http.get<any>(`/${ticketResource(type)}/${id}/activities${toQuery({ page, size })}`);
+        const payload = res.data || {};
+        const list = Array.isArray(payload) ? payload : (payload.list ?? []);
+        return {
+            data: Array.isArray(list) ? list.map(mapTicketActivity) : [],
+            total: Number(payload.total ?? list.length) || 0,
+            page: Number(payload.page ?? page) || page,
+            size: Number(payload.size ?? size) || size,
+            hasMore: Boolean(payload.has_more),
+        };
+    }
+
+    static async createTicketComment(type: TicketType, id: string, payload: TicketCommentPayload): Promise<TicketComment> {
+        const body: Record<string, any> = { content: payload.content };
+        if (payload.replyToId) {
+            body.reply_to_id = Number(payload.replyToId) || 0;
+        }
+        if (payload.mentionedUserIds !== undefined) {
+            body.mentioned_user_ids = payload.mentionedUserIds
+                .map((userId) => Number(userId))
+                .filter((userId) => Number.isInteger(userId) && userId > 0);
+        }
+        const res = await http.post<any>(`/${ticketResource(type)}/${id}/comments`, body);
+        return mapTicketComment(res.data);
+    }
+
+    static async updateTicketComment(
+        type: TicketType,
+        id: string,
+        commentId: string,
+        payload: { content: string; mentionedUserIds?: string[] },
+    ): Promise<TicketComment | null> {
+        const body: Record<string, any> = { content: payload.content };
+        if (payload.mentionedUserIds !== undefined) {
+            body.mentioned_user_ids = payload.mentionedUserIds
+                .map((userId) => Number(userId))
+                .filter((userId) => Number.isInteger(userId) && userId > 0);
+        }
+        const res = await http.patch<any>(`/${ticketResource(type)}/${id}/comments/${commentId}`, body);
+        return res.data ? mapTicketComment(res.data) : null;
+    }
+
+    static async deleteTicketComment(type: TicketType, id: string, commentId: string): Promise<void> {
+        await http.delete<any>(`/${ticketResource(type)}/${id}/comments/${commentId}`);
+    }
+
+    static async setTicketWatch(type: TicketType, id: string, watching: boolean): Promise<TicketWatchState> {
+        const res = watching
+            ? await http.post<any>(`/${ticketResource(type)}/${id}/watch`, {})
+            : await http.delete<any>(`/${ticketResource(type)}/${id}/watch`);
+        const data = res.data || {};
+        return {
+            isWatching: Boolean(data.is_watching),
+            watcherCount: Number(data.watcher_count) || 0,
+        };
     }
 
     // -- Organizations (R&D platform) ----------------------------------------

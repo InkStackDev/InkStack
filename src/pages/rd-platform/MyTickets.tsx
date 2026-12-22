@@ -22,6 +22,7 @@ import CustomSelect from "@/components/customSelect/CustomSelect";
 import Modal from "@/components/modal/Modal";
 import Loading from "@/components/loading/Loading";
 import message from "@/components/message/Message";
+import MarkdownContent from "@/components/markdownContent/MarkdownContent";
 import { useRdOrg } from "@/contexts/RdOrgContext";
 import { RdPlatformService as RdAPI } from "@/services/RdPlatformService.ts";
 import AssigneeDisplay from "@/components/assigneeDisplay/AssigneeDisplay";
@@ -979,9 +980,7 @@ const MyTickets: React.FC = () => {
                                         </div>
                                         <div>
                                             <h4 className={myStyles.detailSectionTitle}>{t("myTickets.detail.description")}</h4>
-                                            <div className={myStyles.detailDescription}>
-                                                {r.description || t("myTickets.detail.noDescription")}
-                                            </div>
+                                            <MarkdownContent content={r.description || t("myTickets.detail.noDescription")} />
                                         </div>
                                     </div>
                                 );
@@ -1026,16 +1025,14 @@ const MyTickets: React.FC = () => {
                                         </div>
                                         <div className={b.stepsToReproduce ? myStyles.detailSection : myStyles.detailSectionLast}>
                                             <h4 className={myStyles.detailSectionTitle}>{t("myTickets.detail.description")}</h4>
-                                            <div className={myStyles.detailDescription}>
-                                                {b.description || t("myTickets.detail.noDescription")}
-                                            </div>
+                                            <MarkdownContent content={b.description || t("myTickets.detail.noDescription")} />
                                         </div>
                                         {b.stepsToReproduce && (
                                             <div>
                                                 <h4 className={myStyles.detailSectionTitle}>
                                                     {t("myTickets.detail.stepsToReproduce")}
                                                 </h4>
-                                                <div className={myStyles.detailDescription}>{b.stepsToReproduce}</div>
+                                                <MarkdownContent content={b.stepsToReproduce} />
                                             </div>
                                         )}
                                     </div>
@@ -1084,9 +1081,7 @@ const MyTickets: React.FC = () => {
                                         </div>
                                         <div>
                                             <h4 className={myStyles.detailSectionTitle}>{t("myTickets.detail.description")}</h4>
-                                            <div className={myStyles.detailDescription}>
-                                                {task.description || t("myTickets.detail.noDescription")}
-                                            </div>
+                                            <MarkdownContent content={task.description || t("myTickets.detail.noDescription")} />
                                         </div>
                                     </div>
                                 );

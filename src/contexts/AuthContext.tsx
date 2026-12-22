@@ -100,6 +100,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 throw new Error(i18n.t("auth:message.userInfoInvalid"));
             }
             setUser(normalizeUser(userResponse.data));
+            sessionEvents.setSessionInvalidationSuppressed(false);
         } catch (error) {
             if (generation === authGenerationRef.current) {
                 // 登录接口可能已经设置了 Cookie，但用户信息校验失败；尽量撤销服务端会话，避免半登录。
@@ -124,6 +125,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 }
                 if (userResponse.errno === 0 && userResponse.data) {
                     setUser(normalizeUser(userResponse.data));
+                    sessionEvents.setSessionInvalidationSuppressed(false);
                 } else {
                     setUser(null);
                 }
@@ -378,6 +380,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // 登出方法
     const logout = async () => {
         const generation = ++authGenerationRef.current;
+        // 主动退出不是会话过期；屏蔽服务端撤销会话期间可能返回的 1101/WS 失效事件。
+        sessionEvents.setSessionInvalidationSuppressed(true);
         try {
             setLoading(true);
             await AuthService.logout();

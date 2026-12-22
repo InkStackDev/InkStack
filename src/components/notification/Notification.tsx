@@ -69,6 +69,9 @@ const TYPE_ICON_MAP: Record<string, { icon: React.ReactNode; className: string }
     requirement_assigned: { icon: <FaClipboardList />, className: styles.iconRequirementAssigned },
     bug_assigned: { icon: <FaBug />, className: styles.iconBugAssigned },
     task_assigned: { icon: <FaTasks />, className: styles.iconTaskAssigned },
+    ticket_comment: { icon: <FaComment />, className: styles.iconComment },
+    ticket_mention: { icon: <FaComment />, className: styles.iconComment },
+    ticket_status_changed: { icon: <FaClipboardList />, className: styles.iconRequirementAssigned },
     org_apply_request: { icon: <FaFileUpload />, className: styles.iconOrgJoinRequest },
     org_apply_approved: { icon: <FaClipboardCheck />, className: styles.iconOrgJoinApproved },
     org_apply_rejected: { icon: <FaBan />, className: styles.iconOrgJoinRejected },
@@ -81,6 +84,22 @@ const TYPE_ICON_MAP: Record<string, { icon: React.ReactNode; className: string }
     assignment_created: { icon: <FaBullhorn />, className: styles.iconSystem },
     assignment_deleted: { icon: <FaUserMinus />, className: styles.iconOrgMemberKicked },
 };
+
+function getTicketDetailPath(type: unknown, id: unknown): string | null {
+    if (!id) {
+        return null;
+    }
+    if (type === "requirement") {
+        return `/rd/requirements/${id}`;
+    }
+    if (type === "bug") {
+        return `/rd/bugs/${id}`;
+    }
+    if (type === "task") {
+        return `/rd/tasks/${id}`;
+    }
+    return null;
+}
 
 function formatTime(t: TFunction<"components">, timestamp: number): string {
     const now = Date.now();
@@ -190,6 +209,8 @@ const Notification: React.FC = () => {
                 bug_id: data.bug_id,
                 requirement_id: data.requirement_id,
                 task_id: data.task_id,
+                ticket_type: data.ticket_type,
+                ticket_id: data.ticket_id,
                 apply_id: data.apply_id,
                 org_id: data.org_id,
                 assignment_id: data.assignment_id,
@@ -327,6 +348,14 @@ const Notification: React.FC = () => {
             navigate(`/rd/tasks/${item.task_id}`);
             return;
         }
+        if (item.type === "ticket_comment" || item.type === "ticket_mention" || item.type === "ticket_status_changed") {
+            const ticketPath =
+                item.link && item.link.startsWith("/") ? item.link : getTicketDetailPath(item.ticket_type, item.ticket_id);
+            if (ticketPath) {
+                navigate(ticketPath);
+                return;
+            }
+        }
 
         // 组织创建申请通过 → 跳转到组织详情
         if (item.type === "org_apply_approved" && item.org_id) {
@@ -393,6 +422,9 @@ const Notification: React.FC = () => {
         { key: "requirement_assigned", label: t("notification.settingTypes.requirementAssigned") },
         { key: "bug_assigned", label: t("notification.settingTypes.bugAssigned") },
         { key: "task_assigned", label: t("notification.settingTypes.taskAssigned") },
+        { key: "ticket_comment", label: t("notification.settingTypes.ticketComment") },
+        { key: "ticket_mention", label: t("notification.settingTypes.ticketMention") },
+        { key: "ticket_status_changed", label: t("notification.settingTypes.ticketStatusChanged") },
         { key: "assignment_created", label: t("notification.settingTypes.assignmentCreated") },
         { key: "assignment_submitted", label: t("notification.settingTypes.assignmentSubmitted") },
         { key: "assignment_deleted", label: t("notification.settingTypes.assignmentDeleted") },

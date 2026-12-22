@@ -63,6 +63,9 @@ const TYPE_ICON_MAP: Record<string, { icon: React.ReactNode; className: string }
     requirement_assigned: { icon: <FaClipboardList />, className: styles.notifIconRequirementAssigned },
     bug_assigned: { icon: <FaBug />, className: styles.notifIconBugAssigned },
     task_assigned: { icon: <FaTasks />, className: styles.notifIconTaskAssigned },
+    ticket_comment: { icon: <FaComment />, className: styles.notifIconComment },
+    ticket_mention: { icon: <FaComment />, className: styles.notifIconComment },
+    ticket_status_changed: { icon: <FaClipboardList />, className: styles.notifIconRequirementAssigned },
     org_apply_request: { icon: <FaFileUpload />, className: styles.notifIconOrgJoinRequest },
     org_apply_approved: { icon: <FaClipboardCheck />, className: styles.notifIconOrgJoinApproved },
     org_apply_rejected: { icon: <FaBan />, className: styles.notifIconOrgJoinRejected },
@@ -75,6 +78,22 @@ const TYPE_ICON_MAP: Record<string, { icon: React.ReactNode; className: string }
     assignment_created: { icon: <FaBullhorn />, className: styles.notifIconSystem },
     assignment_deleted: { icon: <FaUserMinus />, className: styles.notifIconOrgMemberKicked },
 };
+
+function getTicketDetailPath(type: unknown, id: unknown): string | null {
+    if (!id) {
+        return null;
+    }
+    if (type === "requirement") {
+        return `/rd/requirements/${id}`;
+    }
+    if (type === "bug") {
+        return `/rd/bugs/${id}`;
+    }
+    if (type === "task") {
+        return `/rd/tasks/${id}`;
+    }
+    return null;
+}
 
 const getTypeOptions = (t: TFunction<"personal">): SelectOption[] => [
     { id: "all", name: t("notifications.typeOptions.all"), color: "#6c757d" },
@@ -104,6 +123,9 @@ const getTypeOptions = (t: TFunction<"personal">): SelectOption[] => [
     { id: "requirement_assigned", name: t("notifications.typeOptions.requirementAssigned"), color: "#6366f1" },
     { id: "bug_assigned", name: t("notifications.typeOptions.bugAssigned"), color: "#ef4444" },
     { id: "task_assigned", name: t("notifications.typeOptions.taskAssigned"), color: "#10b981" },
+    { id: "ticket_comment", name: t("notifications.typeOptions.ticketComment"), color: "#10b981" },
+    { id: "ticket_mention", name: t("notifications.typeOptions.ticketMention"), color: "#8b5cf6" },
+    { id: "ticket_status_changed", name: t("notifications.typeOptions.ticketStatusChanged"), color: "#f59e0b" },
     { id: "assignment_created", name: t("notifications.typeOptions.assignmentCreated"), color: "#3b82f6" },
     { id: "assignment_submitted", name: t("notifications.typeOptions.assignmentSubmitted"), color: "#10b981" },
     { id: "assignment_deleted", name: t("notifications.typeOptions.assignmentDeleted"), color: "#ef4444" },
@@ -269,6 +291,14 @@ const NotificationsTab: React.FC = () => {
             navigate(`/rd/tasks/${item.task_id}`);
             return;
         }
+        if (item.type === "ticket_comment" || item.type === "ticket_mention" || item.type === "ticket_status_changed") {
+            const ticketPath =
+                item.link && item.link.startsWith("/") ? item.link : getTicketDetailPath(item.ticket_type, item.ticket_id);
+            if (ticketPath) {
+                navigate(ticketPath);
+                return;
+            }
+        }
 
         // 组织创建申请通过 → 跳转到组织详情
         if (item.type === "org_apply_approved" && item.org_id) {
@@ -333,6 +363,9 @@ const NotificationsTab: React.FC = () => {
         { key: "requirement_assigned", label: t("notifications.settingTypes.requirementAssigned") },
         { key: "bug_assigned", label: t("notifications.settingTypes.bugAssigned") },
         { key: "task_assigned", label: t("notifications.settingTypes.taskAssigned") },
+        { key: "ticket_comment", label: t("notifications.settingTypes.ticketComment") },
+        { key: "ticket_mention", label: t("notifications.settingTypes.ticketMention") },
+        { key: "ticket_status_changed", label: t("notifications.settingTypes.ticketStatusChanged") },
         { key: "assignment_created", label: t("notifications.settingTypes.assignmentCreated") },
         { key: "assignment_submitted", label: t("notifications.settingTypes.assignmentSubmitted") },
         { key: "assignment_deleted", label: t("notifications.settingTypes.assignmentDeleted") },
