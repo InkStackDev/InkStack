@@ -1,0 +1,141 @@
+.content {
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.content > :first-child {
+    margin-top: 0;
+}
+
+.content > :last-child {
+    margin-bottom: 0;
+}
+
+.content p {
+    margin: 0.6em 0;
+    white-space: pre-wrap;
+}
+
+.content h1,
+.content h2,
+.content h3,
+.content h4,
+.content h5,
+.content h6 {
+    margin: 1em 0 0.5em;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.content h1 {
+    font-size: 1.5em;
+}
+
+.content h2 {
+    font-size: 1.35em;
+}
+
+.content h3 {
+    font-size: 1.2em;
+}
+
+.content h4 {
+    font-size: 1.1em;
+}
+
+.content h5,
+.content h6 {
+    font-size: 1em;
+}
+
+.content strong {
+    font-weight: 600;
+}
+
+.content a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.content ul,
+.content ol {
+    margin: 0.6em 0;
+    padding-left: 1.5em;
+}
+
+.content li {
+    margin: 0.2em 0;
+    white-space: pre-wrap;
+}
+
+.content li > p {
+    margin: 0.2em 0;
+}
+
+.content blockquote {
+    margin: 0.6em 0;
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--border-primary);
+    color: var(--text-secondary);
+}
+
+.content hr {
+    margin: 1em 0;
+    border: 0;
+    border-top: 1px solid var(--border-primary);
+}
+
+.content code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    font-size: 0.9em;
+}
+
+.content pre {
+    max-width: 100%;
+    margin: 0.7em 0;
+    padding: 12px;
+    overflow-x: auto;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+}
+
+.content pre code {
+    padding: 0;
+    background: transparent;
+}
+
+.content table {
+    display: block;
+    max-width: 100%;
+    margin: 0.7em 0;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.95em;
+}
+
+.content th,
+.content td {
+    padding: 6px 10px;
+    border: 1px solid var(--border-primary);
+    text-align: left;
+}
+
+.content th {
+    background: var(--bg-secondary);
+    font-weight: 600;
+}
+
+.content img {
+    max-width: 100%;
+    border-radius: 8px;
+}
+
+.content input[type="checkbox"] {
+    margin-right: 6px;
+}

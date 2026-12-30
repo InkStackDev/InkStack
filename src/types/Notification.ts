@@ -27,6 +27,9 @@ export interface Notification {
         | "requirement_assigned"
         | "bug_assigned"
         | "task_assigned"
+        | "ticket_comment"
+        | "ticket_mention"
+        | "ticket_status_changed"
         | "org_apply_request"
         | "org_apply_approved"
         | "org_apply_rejected"
@@ -49,6 +52,8 @@ export interface Notification {
     bug_id?: number | string;
     requirement_id?: number | string;
     task_id?: number | string;
+    ticket_type?: "requirement" | "bug" | "task";
+    ticket_id?: number | string;
     apply_id?: number | string;
     org_id?: number | string;
     assignment_id?: number | string;

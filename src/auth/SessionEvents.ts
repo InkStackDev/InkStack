@@ -9,8 +9,20 @@ export type SessionInvalidReason = "expired" | "kicked";
 
 class SessionEvents {
     private sessionInvalidatedListeners: ((reason: SessionInvalidReason) => void)[] = [];
+    private sessionInvalidationSuppressed = false;
+
+    /**
+     * 主动退出时，服务端会先撤销会话，期间仍在途的请求/WebSocket 消息可能返回 1101。
+     * 这些结果不应再被当作“登录已过期”提示给用户，直到下一次登录成功。
+     */
+    setSessionInvalidationSuppressed(suppressed: boolean) {
+        this.sessionInvalidationSuppressed = suppressed;
+    }
 
     emitSessionInvalidated(reason: SessionInvalidReason) {
+        if (this.sessionInvalidationSuppressed) {
+            return;
+        }
         this.sessionInvalidatedListeners.forEach((listener) => listener(reason));
     }
 

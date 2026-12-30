@@ -24,6 +24,9 @@ export type NotifType =
     | "requirement_assigned"
     | "bug_assigned"
     | "task_assigned"
+    | "ticket_comment"
+    | "ticket_mention"
+    | "ticket_status_changed"
     | "org_apply_request"
     | "org_apply_approved"
     | "org_apply_rejected"
@@ -58,6 +61,9 @@ const defaults: Record<NotifType, boolean> = {
     requirement_assigned: true,
     bug_assigned: true,
     task_assigned: true,
+    ticket_comment: true,
+    ticket_mention: true,
+    ticket_status_changed: true,
     org_apply_request: true,
     org_apply_approved: true,
     org_apply_rejected: true,

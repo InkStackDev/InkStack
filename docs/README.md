@@ -12,6 +12,7 @@
 | 私信 | 顶栏头像 → 私信 | [messages.md](./messages.md) |
 | 帮助中心 | 顶栏 → 帮助 | [help-center.md](./help-center.md) |
 | 管理仪表盘 | 管理后台 → 仪表盘 | [admin-dashboard-workbench-api.md](./admin-dashboard-workbench-api.md) |
+| 下一批功能规划（工单协作 / 知识闭环 / 个人工作台 / 专栏与阅读历史） | 待实现 | [next-features-planning.md](./next-features-planning.md) |
 
 ## 通用约定
 

@@ -28,6 +28,7 @@ import ErrorState from "@/components/errorState/ErrorState";
 import EmptyState from "@/components/emptyState/EmptyState";
 import { confirm } from "@/components/confirm/Confirm";
 import message from "@/components/message/Message";
+import MarkdownContent from "@/components/markdownContent/MarkdownContent";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRdOrg } from "@/contexts/RdOrgContext";
 import { RdPlatformService as RdAPI } from "@/services/RdPlatformService.ts";
@@ -561,14 +562,12 @@ const BugList: React.FC = () => {
                         </div>
                         <div className={selectedBug.stepsToReproduce ? bugStyles.detailSection : bugStyles.detailSectionLast}>
                             <h4 className={bugStyles.detailSectionTitle}>{t("bugs.modal.description")}</h4>
-                            <div className={bugStyles.detailDescription}>
-                                {selectedBug.description || t("bugs.modal.noDescription")}
-                            </div>
+                            <MarkdownContent content={selectedBug.description || t("bugs.modal.noDescription")} />
                         </div>
                         {selectedBug.stepsToReproduce && (
                             <div>
                                 <h4 className={bugStyles.detailSectionTitle}>{t("bugs.modal.stepsToReproduce")}</h4>
-                                <div className={bugStyles.detailDescription}>{selectedBug.stepsToReproduce}</div>
+                                <MarkdownContent content={selectedBug.stepsToReproduce} />
                             </div>
                         )}
                     </div>

@@ -28,6 +28,7 @@ import ErrorState from "@/components/errorState/ErrorState";
 import EmptyState from "@/components/emptyState/EmptyState";
 import { confirm } from "@/components/confirm/Confirm";
 import message from "@/components/message/Message";
+import MarkdownContent from "@/components/markdownContent/MarkdownContent";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRdOrg } from "@/contexts/RdOrgContext";
 import { RdPlatformService as RdAPI } from "@/services/RdPlatformService.ts";
@@ -522,9 +523,7 @@ const RequirementList: React.FC = () => {
                         </div>
                         <div>
                             <h4 className={reqStyles.detailSectionTitle}>{t("requirements.modal.description")}</h4>
-                            <div className={reqStyles.detailDescription}>
-                                {selectedReq.description || t("requirements.modal.noDescription")}
-                            </div>
+                            <MarkdownContent content={selectedReq.description || t("requirements.modal.noDescription")} />
                         </div>
                     </div>
                 ) : (
