@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { FaShieldAlt, FaDesktop, FaMobileAlt, FaSignOutAlt, FaFingerprint, FaPlus, FaTrashAlt } from "react-icons/fa";
+import { FaShieldAlt, FaDesktop, FaMobileAlt, FaSignOutAlt, FaFingerprint, FaGithub, FaPlus, FaTrashAlt } from "react-icons/fa";
+import { useSearchParams } from "react-router-dom";
 import secStyles from "./AccountSecurity.module.css";
 import pcStyles from "@/pages/personal/PersonalCenter.module.css";
 import Switch from "@/components/switch/Switch";
@@ -13,7 +14,9 @@ import Loading from "@/components/loading/Loading";
 import ErrorState from "@/components/errorState/ErrorState";
 import DeviceService, { type LoginDevice } from "@/services/DeviceService.ts";
 import PasskeyService, { type PasskeySummary } from "@/services/PasskeyService.ts";
+import AuthService from "@/services/AuthService.ts";
 import { formatRelativeTime } from "@/utils/Utils.ts";
+import { getErrorMsg, initAppConfig } from "@/utils/AppConfig.ts";
 
 const isMobilePlatform = (platform: string): boolean => /ios|android|mobile/i.test(platform || "");
 
@@ -39,6 +42,7 @@ function getErrorMessage(error: any, fallback: string): string {
 
 const SecurityTab: React.FC = () => {
     const { t } = useTranslation("user");
+    const [searchParams, setSearchParams] = useSearchParams();
     const [twoFactor, setTwoFactor] = useState(false);
     const [loginAlert, setLoginAlert] = useState(true);
 
@@ -90,6 +94,32 @@ const SecurityTab: React.FC = () => {
         void loadPasskeys();
         void loadDevices();
     }, [loadPasskeys, loadDevices]);
+
+    // GitHub 绑定回调会回到账户安全页，并携带 github_bind=1 或 github_bind_error=<错误码>
+    useEffect(() => {
+        const bindResult = searchParams.get("github_bind");
+        const bindError = searchParams.get("github_bind_error");
+        if (bindResult !== "1" && bindError === null) {
+            return;
+        }
+
+        if (bindError !== null) {
+            void initAppConfig().then(() => {
+                message.error(getErrorMsg(bindError, t("security.github.bindFailed")));
+            });
+        } else {
+            message.success(t("security.github.bindSuccess"));
+        }
+
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("github_bind");
+        nextParams.delete("github_bind_error");
+        setSearchParams(nextParams, { replace: true });
+    }, [searchParams, setSearchParams, t]);
+
+    const handleBindGithub = () => {
+        window.location.href = AuthService.githubBindUrl("/personal?tab=security");
+    };
 
     const handleRegisterPasskey = async () => {
         if (!passkeySupported) {
@@ -280,6 +310,20 @@ const SecurityTab: React.FC = () => {
                         })}
                     </div>
                 )}
+            </div>
+
+            <div className={secStyles.block}>
+                <div className={secStyles.blockHeader}>
+                    <div>
+                        <h3 className={secStyles.blockTitle}>
+                            <FaGithub /> {t("security.github.title")}
+                        </h3>
+                        <p className={secStyles.blockDesc}>{t("security.github.desc")}</p>
+                    </div>
+                    <Button type="button" color="primary" variant="outline" size="small" onClick={handleBindGithub}>
+                        <FaGithub /> {t("security.github.bind")}
+                    </Button>
+                </div>
             </div>
 
             <div className={secStyles.block}>

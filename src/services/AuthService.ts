@@ -173,11 +173,24 @@ export class AuthService {
      */
     static githubLoginUrl(redirect?: string): string {
         const params = new URLSearchParams();
-        if (redirect && redirect.startsWith("/")) {
+        if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
             params.set("redirect", redirect);
         }
         const query = params.toString();
         return `/api/v1/auth/oauth/github${query ? `?${query}` : ""}`;
+    }
+
+    /**
+     * 构建已登录用户绑定 GitHub 的入口地址
+     * 与登录入口相同，需要整页跳转；绑定结果会通过 github_bind / github_bind_error 带回原页面
+     */
+    static githubBindUrl(redirect?: string): string {
+        const params = new URLSearchParams();
+        if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+            params.set("redirect", redirect);
+        }
+        const query = params.toString();
+        return `/api/v1/auth/oauth/github/bind${query ? `?${query}` : ""}`;
     }
 
     /**

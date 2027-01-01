@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { AuthService } from "@/services/AuthService.ts";
 import { PasskeyService } from "@/services/PasskeyService.ts";
+import { getErrorMsg, initAppConfig } from "@/utils/AppConfig.ts";
 
 // 定义表单类型
 type FormType = "login" | "register" | "forgotPassword" | "recovery";
@@ -164,10 +165,13 @@ const AuthPage: React.FC = () => {
     // 处理 GitHub 授权回调失败（后端重定向带回 oauth_error）
     useEffect(() => {
         const params = new URLSearchParams(location.search);
-        if (!params.has("oauth_error")) {
+        const errorCode = params.get("oauth_error");
+        if (errorCode === null) {
             return;
         }
-        setMessage({ text: t("message.githubFailed"), type: "error" });
+        void initAppConfig().then(() => {
+            setMessage({ text: getErrorMsg(errorCode, t("message.githubFailed")), type: "error" });
+        });
         params.delete("oauth_error");
         const query = params.toString();
         navigate(`${location.pathname}${query ? `?${query}` : ""}`, { replace: true });

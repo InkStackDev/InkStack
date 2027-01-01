@@ -56,6 +56,13 @@ const section = {
         modalHint: "Give this device an easy-to-recognize name, such as “MacBook Touch ID”.",
         namePlaceholder: "Passkey name (optional)",
     },
+    github: {
+        title: "GitHub Account",
+        desc: "Link a GitHub account to sign in to this account with GitHub. Each account can be linked to one GitHub account.",
+        bind: "Link GitHub account",
+        bindSuccess: "GitHub account linked",
+        bindFailed: "Failed to link GitHub account. Please try again later.",
+    },
     revoke: {
         title: "Revoke Device",
         contentPrefix: 'Are you sure you want to force "',

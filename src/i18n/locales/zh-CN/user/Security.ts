@@ -56,6 +56,13 @@ const section = {
         modalHint: "为这台设备设置一个容易辨认的名称，例如“MacBook Touch ID”。",
         namePlaceholder: "通行密钥名称（可选）",
     },
+    github: {
+        title: "GitHub 账号",
+        desc: "绑定 GitHub 账号后可使用 GitHub 登录当前账号。每个账号只能绑定一个 GitHub 账号。",
+        bind: "绑定 GitHub 账号",
+        bindSuccess: "GitHub 账号绑定成功",
+        bindFailed: "绑定 GitHub 账号失败，请稍后重试",
+    },
     revoke: {
         title: "下线设备",
         contentPrefix: '确定要将 "',
