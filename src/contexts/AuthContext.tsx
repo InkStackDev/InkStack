@@ -24,6 +24,8 @@ export interface User {
     status: number | string;
     following_count?: number;
     follower_count?: number;
+    github_bound?: boolean;
+    github_login?: string;
 }
 
 export interface LoginResult {
@@ -44,6 +46,7 @@ interface AuthContextType {
     loading: boolean;
     loginError: string | null;
     clearLoginError: () => void;
+    updateUser: (patch: Partial<User>) => void;
 }
 
 // 创建认证上下文
@@ -409,6 +412,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setLoginError(null);
     };
 
+    const updateUser = useCallback((patch: Partial<User>) => {
+        setUser((current) => (current ? { ...current, ...patch } : current));
+    }, []);
+
     const value: AuthContextType = {
         user,
         login,
@@ -421,6 +428,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         loading,
         loginError,
         clearLoginError,
+        updateUser,
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

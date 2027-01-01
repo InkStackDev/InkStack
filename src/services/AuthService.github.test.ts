@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import AuthService from "./AuthService";
+import http from "../infra/Http";
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 describe("GitHub OAuth entry URLs", () => {
     it("builds the login URL with an encoded site-relative redirect", () => {
@@ -18,5 +23,16 @@ describe("GitHub OAuth entry URLs", () => {
         expect(AuthService.githubLoginUrl("//evil.example")).toBe("/api/v1/auth/oauth/github");
         expect(AuthService.githubBindUrl("//evil.example")).toBe("/api/v1/auth/oauth/github/bind");
         expect(AuthService.githubBindUrl("https://evil.example")).toBe("/api/v1/auth/oauth/github/bind");
+    });
+
+    it("unbinds GitHub through the dedicated authenticated endpoint", async () => {
+        const deleteSpy = vi.spyOn(http, "delete").mockResolvedValue({
+            errno: 0,
+            data: { github_bound: false, github_login: "" },
+        } as any);
+
+        await AuthService.unbindGithub();
+
+        expect(deleteSpy).toHaveBeenCalledWith("/auth/oauth/github/bind");
     });
 });

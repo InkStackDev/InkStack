@@ -78,6 +78,13 @@ export interface UserInfo {
     status: number;
     following_count?: number;
     follower_count?: number;
+    github_bound?: boolean;
+    github_login?: string;
+}
+
+export interface GithubBindingStatus {
+    github_bound: boolean;
+    github_login: string;
 }
 
 export interface UserAdminListParams {
@@ -191,6 +198,13 @@ export class AuthService {
         }
         const query = params.toString();
         return `/api/v1/auth/oauth/github/bind${query ? `?${query}` : ""}`;
+    }
+
+    /**
+     * 解除当前账号的 GitHub 绑定
+     */
+    static async unbindGithub(): Promise<HttpResponse<GithubBindingStatus>> {
+        return http.delete<GithubBindingStatus>("/auth/oauth/github/bind");
     }
 
     /**

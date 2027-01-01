@@ -62,6 +62,15 @@ const section = {
         bind: "Link GitHub account",
         bindSuccess: "GitHub account linked",
         bindFailed: "Failed to link GitHub account. Please try again later.",
+        bound: "GitHub account linked",
+        boundDesc: "Linked GitHub account: {{login}}",
+        unbind: "Unlink",
+        cancel: "Cancel",
+        unbindConfirmTitle: "Unlink GitHub account",
+        unbindConfirmContent:
+            "After unlinking, this GitHub account can no longer be used to sign in. This action does not sign you out or delete your account. If GitHub is your only sign-in method, set a password or passkey first.",
+        unbindSuccess: "GitHub account unlinked",
+        unbindFailed: "Failed to unlink GitHub account. Please try again later.",
     },
     revoke: {
         title: "Revoke Device",

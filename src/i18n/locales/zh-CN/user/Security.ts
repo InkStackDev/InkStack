@@ -62,6 +62,15 @@ const section = {
         bind: "绑定 GitHub 账号",
         bindSuccess: "GitHub 账号绑定成功",
         bindFailed: "绑定 GitHub 账号失败，请稍后重试",
+        bound: "已绑定 GitHub 账号",
+        boundDesc: "已绑定 GitHub 账号：{{login}}",
+        unbind: "解除绑定",
+        cancel: "取消",
+        unbindConfirmTitle: "解除 GitHub 绑定",
+        unbindConfirmContent:
+            "解除绑定后，账号将无法使用该 GitHub 账号登录。此操作不会退出当前会话，也不会删除账号。如果这是你唯一的登录方式，请先设置密码或 Passkey。",
+        unbindSuccess: "已解除 GitHub 绑定",
+        unbindFailed: "解除 GitHub 绑定失败，请稍后重试",
     },
     revoke: {
         title: "下线设备",

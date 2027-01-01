@@ -1,6 +1,16 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { FaShieldAlt, FaDesktop, FaMobileAlt, FaSignOutAlt, FaFingerprint, FaGithub, FaPlus, FaTrashAlt } from "react-icons/fa";
+import {
+    FaShieldAlt,
+    FaDesktop,
+    FaMobileAlt,
+    FaSignOutAlt,
+    FaFingerprint,
+    FaGithub,
+    FaUnlink,
+    FaPlus,
+    FaTrashAlt,
+} from "react-icons/fa";
 import { useSearchParams } from "react-router-dom";
 import secStyles from "./AccountSecurity.module.css";
 import pcStyles from "@/pages/personal/PersonalCenter.module.css";
@@ -17,6 +27,7 @@ import PasskeyService, { type PasskeySummary } from "@/services/PasskeyService.t
 import AuthService from "@/services/AuthService.ts";
 import { formatRelativeTime } from "@/utils/Utils.ts";
 import { getErrorMsg, initAppConfig } from "@/utils/AppConfig.ts";
+import { useAuth } from "@/contexts/AuthContext.tsx";
 
 const isMobilePlatform = (platform: string): boolean => /ios|android|mobile/i.test(platform || "");
 
@@ -42,6 +53,7 @@ function getErrorMessage(error: any, fallback: string): string {
 
 const SecurityTab: React.FC = () => {
     const { t } = useTranslation("user");
+    const { user, updateUser } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const [twoFactor, setTwoFactor] = useState(false);
     const [loginAlert, setLoginAlert] = useState(true);
@@ -59,6 +71,7 @@ const SecurityTab: React.FC = () => {
     const [devicesLoading, setDevicesLoading] = useState(true);
     const [devicesError, setDevicesError] = useState<string | null>(null);
     const [kickingId, setKickingId] = useState<string | null>(null);
+    const [githubUnbinding, setGithubUnbinding] = useState(false);
 
     const loadPasskeys = useCallback(async () => {
         setPasskeysLoading(true);
@@ -119,6 +132,30 @@ const SecurityTab: React.FC = () => {
 
     const handleBindGithub = () => {
         window.location.href = AuthService.githubBindUrl("/personal?tab=security");
+    };
+
+    const handleUnbindGithub = () => {
+        confirm({
+            title: t("security.github.unbindConfirmTitle"),
+            content: t("security.github.unbindConfirmContent"),
+            confirmText: t("security.github.unbind"),
+            cancelText: t("security.github.cancel"),
+            onConfirm: async () => {
+                setGithubUnbinding(true);
+                try {
+                    const response = await AuthService.unbindGithub();
+                    updateUser({
+                        github_bound: response.data?.github_bound === true,
+                        github_login: response.data?.github_login || "",
+                    });
+                    message.success(t("security.github.unbindSuccess"));
+                } catch (error: any) {
+                    message.error(getErrorMessage(error, t("security.github.unbindFailed")));
+                } finally {
+                    setGithubUnbinding(false);
+                }
+            },
+        });
     };
 
     const handleRegisterPasskey = async () => {
@@ -318,11 +355,30 @@ const SecurityTab: React.FC = () => {
                         <h3 className={secStyles.blockTitle}>
                             <FaGithub /> {t("security.github.title")}
                         </h3>
-                        <p className={secStyles.blockDesc}>{t("security.github.desc")}</p>
+                        <p className={secStyles.blockDesc}>
+                            {user?.github_bound
+                                ? user.github_login
+                                    ? t("security.github.boundDesc", { login: user.github_login })
+                                    : t("security.github.bound")
+                                : t("security.github.desc")}
+                        </p>
                     </div>
-                    <Button type="button" color="primary" variant="outline" size="small" onClick={handleBindGithub}>
-                        <FaGithub /> {t("security.github.bind")}
-                    </Button>
+                    {user?.github_bound ? (
+                        <Button
+                            type="button"
+                            color="error"
+                            variant="outline"
+                            size="small"
+                            loading={githubUnbinding}
+                            onClick={handleUnbindGithub}
+                        >
+                            <FaUnlink /> {t("security.github.unbind")}
+                        </Button>
+                    ) : (
+                        <Button type="button" color="primary" variant="outline" size="small" onClick={handleBindGithub}>
+                            <FaGithub /> {t("security.github.bind")}
+                        </Button>
+                    )}
                 </div>
             </div>
 
