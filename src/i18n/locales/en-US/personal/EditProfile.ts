@@ -19,7 +19,6 @@ const section = {
         motto: "Motto",
         mottoPlaceholder: "Introduce yourself in one sentence",
         website: "Personal Website",
-        github: "GitHub Profile",
     },
     actions: {
         save: "Save Changes",

@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { FaCamera, FaUser, FaLock, FaSave, FaQuoteRight, FaGlobe, FaLink, FaGithub } from "react-icons/fa";
+import { FaCamera, FaUser, FaLock, FaSave, FaQuoteRight, FaGlobe, FaLink } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
 import { AuthService } from "@/services/AuthService.ts";
 import { message } from "@/components/message/Message";
@@ -16,7 +16,6 @@ const EditProfileTab: React.FC = () => {
     const [name, setName] = useState(user?.name || "");
     const [motto, setMotto] = useState(user?.bio || "");
     const [website, setWebsite] = useState(user?.website || "");
-    const [github, setGithub] = useState(user?.github || "");
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -74,15 +73,7 @@ const EditProfileTab: React.FC = () => {
 
         setSavingProfile(true);
         try {
-            await AuthService.updateUserProfile(
-                name.trim(),
-                undefined,
-                motto.trim(),
-                website.trim(),
-                undefined,
-                avatarUrl,
-                github.trim(),
-            );
+            await AuthService.updateUserProfile(name.trim(), undefined, motto.trim(), website.trim(), undefined, avatarUrl);
             message.success(t("editProfile.messages.profileUpdated"));
         } catch (err: any) {
             message.error(err?.message || t("editProfile.messages.saveFailed"));
@@ -223,19 +214,6 @@ const EditProfileTab: React.FC = () => {
                                         value={website}
                                         onChange={(e) => setWebsite(e.target.value)}
                                         placeholder={user?.website || "https://example.com"}
-                                    />
-                                </div>
-                                <div className={styles.editFormGroup}>
-                                    <label className={styles.editLabel}>
-                                        <FaGithub size={12} style={{ marginRight: 4 }} />
-                                        {t("editProfile.fields.github")}
-                                    </label>
-                                    <input
-                                        type="url"
-                                        className={styles.editInput}
-                                        value={github}
-                                        onChange={(e) => setGithub(e.target.value)}
-                                        placeholder={user?.github || "https://github.com/yourname"}
                                     />
                                 </div>
                             </div>

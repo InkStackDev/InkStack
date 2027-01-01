@@ -19,7 +19,6 @@ const section = {
         motto: "座右铭",
         mottoPlaceholder: "一句话介绍自己",
         website: "个人网站",
-        github: "GitHub 主页",
     },
     actions: {
         save: "保存修改",

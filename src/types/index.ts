@@ -48,6 +48,7 @@ export interface UserProfile {
     role: PlatformRole;
     location: string;
     website?: string;
+    /** 由 GitHub 绑定信息生成的用户主页地址 */
     github?: string;
     joinDate: string;
     stats: {

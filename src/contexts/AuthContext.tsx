@@ -18,6 +18,7 @@ export interface User {
     avatar?: string;
     bio?: string;
     website?: string;
+    /** 由 GitHub 绑定信息生成的用户主页地址 */
     github?: string;
     role: number;
     login_time: number | string;

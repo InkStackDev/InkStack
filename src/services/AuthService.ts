@@ -78,6 +78,8 @@ export interface UserInfo {
     status: number;
     following_count?: number;
     follower_count?: number;
+    /** 由 GitHub 绑定信息生成的用户主页地址 */
+    github?: string;
     github_bound?: boolean;
     github_login?: string;
 }
@@ -456,7 +458,6 @@ export class AuthService {
      * @param bio 座右铭 (可选)
      * @param website 个人网站 (可选)
      * @param oldPasswd 当前密码 (改密码时必传)
-     * @param github GitHub 主页 (可选)
      */
     static async updateUserProfile(
         name?: string,
@@ -465,7 +466,6 @@ export class AuthService {
         website?: string,
         oldPasswd?: string,
         avatar?: string,
-        github?: string,
     ) {
         const formData = new URLSearchParams();
         if (name) {
@@ -485,9 +485,6 @@ export class AuthService {
         }
         if (avatar) {
             formData.append("avatar", avatar);
-        }
-        if (github !== undefined) {
-            formData.append("github", github);
         }
 
         return http.patch("/users/me", formData.toString(), {
